@@ -105,7 +105,7 @@ function obfuscateMailtoLinks(html) {
 
 function renderPersonCard({ iconSvg, photo, role, name, bio }) {
   const media = photo
-    ? `<img class="person-photo" src="${photo.src}" alt="${photo.alt}" width="96" height="96" loading="lazy" decoding="async">`
+    ? `<img class="person-photo" src="${photo.src}" alt="${photo.alt}"${photo.alt ? ` title="${photo.alt}"` : ''} width="96" height="96" loading="lazy" decoding="async">`
     : `<div class="icon-badge">${iconSvg}</div>`;
   return `        <div class="card reveal">
           ${media}
