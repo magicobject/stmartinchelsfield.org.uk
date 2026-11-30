@@ -39,7 +39,7 @@ function renderPhoto(photo) {
   const caption = [photo.caption, photo.credit].filter(Boolean).map((part) => escapeHtml(part));
   const figcaption = caption.length ? `\n          <figcaption>${caption.join(' &middot; ')}</figcaption>` : '';
   return `        <figure class="gallery-item" style="--ratio:${(photo.width / photo.height).toFixed(3)}">
-          <img src="/img/gallery/${escapeHtml(photo.file)}" alt="${escapeHtml(photo.alt.trim())}" width="${photo.width}" height="${photo.height}" loading="lazy" decoding="async">${figcaption}
+          <img src="/img/gallery/${escapeHtml(photo.file)}" alt="${escapeHtml(photo.alt.trim())}" title="${escapeHtml(photo.alt.trim())}" width="${photo.width}" height="${photo.height}" loading="lazy" decoding="async">${figcaption}
         </figure>`;
 }
 
