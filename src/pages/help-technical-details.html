@@ -25,7 +25,7 @@
 
     <div>
       <h2>Newsletter signup</h2>
-      <p>The signup form posts to a Cloudflare Worker endpoint that talks to MailerLite — but no MailerLite account has been connected yet (see <code>wrangler.jsonc</code>'s placeholder group id). The form and its tests work end-to-end; a real signup won't until that's configured.</p>
+      <p>The signup form posts to a Cloudflare Worker endpoint that talks to MailerLite. New subscribers go into their own group in the same MailerLite account as the St Mary's Kington newsletter. The secret key that lets the site add people is stored in Cloudflare, not in the site's files. If someone unsubscribes from either newsletter, MailerLite treats them as unsubscribed from both.</p>
     </div>
 
     <div>

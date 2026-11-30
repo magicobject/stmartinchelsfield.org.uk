@@ -57,4 +57,4 @@ Playwright specs in [test/](test) cover navigation (including the mobile menu), 
 
 ## Deployment
 
-The GitHub repo is linked to a Cloudflare Worker, auto-deploying `main` on every push (to `smc.mediawright.uk` and the workers.dev address; the parish's own domain is not wired up yet), and `MAILERLITE_GROUP_ID`/`MAILERLITE_API_KEY` aren't configured — see [CLAUDE.md](CLAUDE.md)'s "About this build" and "Newsletter" sections for what needs to happen before this is ready for the parish's real domain.
+The GitHub repo is linked to a Cloudflare Worker, auto-deploying `main` on every push (to `smc.mediawright.uk` and the workers.dev address; the parish's own domain is not wired up yet), and the newsletter signup posts to MailerLite (group id in `wrangler.jsonc`; the `MAILERLITE_API_KEY` Worker secret is set with `wrangler secret put`) — see [CLAUDE.md](CLAUDE.md)'s "About this build" and "Newsletter" sections for what needs to happen before this is ready for the parish's real domain.
