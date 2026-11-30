@@ -163,7 +163,7 @@ export function importFeed(sourceName, icsText, { from, until }) {
     const name = canonicalDayName(item.summary);
     if (name) { dayNames[date] = name; return; }
     const isSunday = new Date(Date.UTC(time.year, time.month - 1, time.day)).getUTCDay() === 0;
-    if (isSunday && !DENY_TITLE.test(item.summary) && !BLOCKED_TEXT.test(item.summary)) unnamedSundays.add(`${date}: ${normaliseText(item.summary)}`);
+    if (isSunday && !DENY_TITLE.test(item.summary) && !BLOCKED_TEXT.test(item.summary)) unnamedSundays.add(date); // the date only: the title could hold a name, so read it on the Google Calendar
   };
 
   const toParts = (time) => {

@@ -110,12 +110,12 @@ const ordinal = (n) => {
   return `${n}${suffix}`;
 };
 export const SUNDAY_NAME_RULES = [
-  { pattern: /^trinity (\d{1,2})\s*[-–:]?\s*(creation sunday|bible sunday)?$/i, name: (m) => `${ordinal(Number(m[1]))} Sunday after Trinity${m[2] ? ` (${m[2].replace(/\b\w/g, (ch) => ch.toUpperCase())})` : ''}` },
+  { pattern: /^trinity ([1-9]|1\d|2[0-7])\s*[-–:]?\s*(creation sunday|bible sunday)?$/i, name: (m) => `${ordinal(Number(m[1]))} Sunday after Trinity${m[2] ? ` (${m[2].toLowerCase().replace(/\b\w/g, (ch) => ch.toUpperCase())})` : ''}` },
   { pattern: /^(\d{1,2})(?:st|nd|rd|th) sunday (before|after) (advent|trinity|epiphany|easter|christmas)$/i, name: (m) => `${ordinal(Number(m[1]))} Sunday ${m[2].toLowerCase()} ${m[3][0].toUpperCase()}${m[3].slice(1).toLowerCase()}` },
   { pattern: /^(\d{1,2})(?:st|nd|rd|th) (?:sunday )?of (advent|lent|easter|christmas)$/i, name: (m) => `${ordinal(Number(m[1]))} Sunday of ${m[2][0].toUpperCase()}${m[2].slice(1).toLowerCase()}` },
   { pattern: /^christ the king$/i, name: () => 'Christ the King' },
   { pattern: /^advent sunday$/i, name: () => 'Advent Sunday' },
   { pattern: /^harvest festival$/i, name: () => 'Harvest Festival' },
   { pattern: /^all saints(?: day)?$/i, name: () => 'All Saints’ Day' },
-  { pattern: /^(palm sunday|easter day|easter sunday|pentecost|whitsun|trinity sunday|mothering sunday|epiphany|candlemas|ash wednesday|good friday|maundy thursday|ascension day|remembrance sunday)$/i, name: (m) => m[1].replace(/\b\w/g, (ch) => ch.toUpperCase()) },
+  { pattern: /^(palm sunday|easter day|easter sunday|pentecost|whitsun|trinity sunday|mothering sunday|epiphany|candlemas|ash wednesday|good friday|maundy thursday|ascension day|remembrance sunday)$/i, name: (m) => m[1].toLowerCase().replace(/\b\w/g, (ch) => ch.toUpperCase()) },
 ];
