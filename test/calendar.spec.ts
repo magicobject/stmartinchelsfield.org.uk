@@ -124,7 +124,14 @@ test('selecting a Sunday shows its church-year name under the date', async ({ pa
   await page.goto('/calendar.html');
   await gotoMonth(page, 'December 2026');
   await page.locator('.cal-day[data-date="2026-12-06"]').click();
-  await expect(page.locator('.cal-agenda-dayname')).toHaveText('2nd Sunday of Advent');
+  await expect(page.locator('.cal-agenda-dayname')).toHaveText('Second Sunday of Advent');
   await page.locator('.cal-day[data-date="2026-12-08"]').click();
   await expect(page.locator('.cal-agenda-dayname')).toHaveCount(0);
+});
+
+test('a Sunday after the parish calendar\'s own names also shows its Common Worship name', async ({ page }) => {
+  await page.goto('/calendar.html');
+  await gotoMonth(page, 'March 2027');
+  await page.locator('.cal-day[data-date="2027-03-28"]').click();
+  await expect(page.locator('.cal-agenda-dayname')).toHaveText('Easter Day');
 });
