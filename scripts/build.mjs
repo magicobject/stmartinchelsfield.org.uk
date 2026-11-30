@@ -231,9 +231,8 @@ function structuredDataFor(page, pageUrl) {
   if (page.structuredData) return page.structuredData;
   const issue = NEWSLETTER_ISSUES.find((i) => i.slug === page.slug);
   if (issue) return newsletterIssueStructuredData(issue);
-  const { recent, archive } = splitNewsletterIssues(NEWSLETTER_ISSUES);
+  const { recent } = splitNewsletterIssues(NEWSLETTER_ISSUES);
   if (page.slug === 'newsletter') return newsletterListStructuredData(recent, pageUrl);
-  if (page.slug === 'newsletter-archive') return newsletterListStructuredData(archive, pageUrl);
   if (page.slug === 'calendar') return eventStructuredData(pageUrl);
   return null;
 }
