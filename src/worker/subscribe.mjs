@@ -2,11 +2,10 @@
 // Kept free of any Cloudflare Workers globals so it's testable under plain
 // `node --test` (see test-unit/worker-subscribe.test.mjs) with a mocked fetch.
 //
-// NOT wired up to a real MailerLite account yet — wrangler.jsonc's
-// MAILERLITE_GROUP_ID is a placeholder, and there's no MAILERLITE_API_KEY
-// secret set. The form and this endpoint work end-to-end in tests (which
-// mock the MailerLite call) but a real submission will fail until both are
-// configured — see CLAUDE.md.
+// Configuration: wrangler.jsonc's MAILERLITE_GROUP_ID is the group signups
+// join; MAILERLITE_API_KEY is a Worker secret (`wrangler secret put`). Tests
+// mock the MailerLite call. Without the secret a real signup fails with a 502
+// — see CLAUDE.md's "Newsletter" section.
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_EMAIL_LENGTH = 254;
