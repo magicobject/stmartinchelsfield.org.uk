@@ -121,14 +121,6 @@ export const PAGES = [
     robots: 'noindex, nofollow',
   },
   {
-    slug: 'newsletter-archive',
-    title: 'Newsletter Archive — St Martin of Tours, Chelsfield',
-    description: 'Past newsletter issues from St Martin of Tours, Chelsfield.',
-    active: null,
-    header: true,
-    robots: 'noindex, nofollow',
-  },
-  {
     slug: 'privacy-policy',
     title: 'Privacy Policy — St Martin of Tours, Chelsfield',
     description: 'How St Martin of Tours, Chelsfield handles the personal details you give us when signing up for our newsletter.',
