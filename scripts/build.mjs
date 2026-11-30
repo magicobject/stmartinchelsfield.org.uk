@@ -26,11 +26,9 @@ import { splitNewsletterIssues, formatIssueMonth } from './newsletter-issues.mjs
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (path) => readFileSync(join(root, path), 'utf8');
 
-// Not live yet — every page carries robots: noindex, nofollow (see
-// pages.config.mjs) while this build awaits parish review. SITE_URL still
-// points at the real domain so canonical/OG/JSON-LD URLs are correct and
-// ready for the day it does go live — only the noindex tags need removing
-// then, not this constant.
+// Live at this domain since 30 Nov 2026. Canonical/OG/JSON-LD URLs and the
+// sitemap all key off it. Only the pages that set `robots` in
+// pages.config.mjs (changelog, 404, help guide) are kept out of search.
 const SITE_URL = 'https://www.stmartinchelsfield.org.uk';
 const DEFAULT_OG_IMAGE = '/img/og-default.svg';
 const todayStr = new Date().toISOString().slice(0, 10);
@@ -285,7 +283,9 @@ for (const page of PAGES) {
     searchEntries.push(...entries);
   }
 
-  const pageUrl = `${SITE_URL}/${page.slug}.html`;
+  // Cloudflare redirects /about.html to /about (and /index.html to /), so the
+  // canonical, og:url and sitemap carry the clean URL crawlers will end up at.
+  const pageUrl = page.slug === 'index' ? `${SITE_URL}/` : `${SITE_URL}/${page.slug}`;
   const pageImage = `${SITE_URL}${page.image || DEFAULT_OG_IMAGE}`;
 
   if (isSearchablePage(page)) sitemapUrls.push(pageUrl);

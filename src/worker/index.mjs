@@ -1,11 +1,18 @@
 // Worker entry point. Everything except /api/* falls straight through to
 // the static site (env.ASSETS) — this repo is a static site first, with
 // just the newsletter signup endpoint bolted on.
+import { CANONICAL_HOSTNAME, DISALLOW_ALL_ROBOTS_TXT } from './crawl-policy.mjs';
 import { validateEmail, sanitizeName, subscribeToMailerLite, SUCCESS_MESSAGE } from './subscribe.mjs';
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+
+    if (url.pathname === '/robots.txt' && url.hostname !== CANONICAL_HOSTNAME) {
+      return new Response(DISALLOW_ALL_ROBOTS_TXT, {
+        headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+      });
+    }
 
     if (url.pathname === '/api/subscribe' && request.method === 'POST') {
       return handleSubscribe(request, env);

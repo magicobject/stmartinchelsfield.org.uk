@@ -85,7 +85,7 @@ test.describe('Safeguarding policy statements', () => {
 
   test('is in the sitemap exactly once and found by site search', async ({ request }) => {
     const sitemap = await (await request.get('/sitemap.xml')).text();
-    expect(sitemap.split('/safeguarding-policy.html').length - 1).toBe(1);
+    expect(sitemap.split('/safeguarding-policy</loc>').length - 1).toBe(1);
     const index = await (await request.get('/search-index.json')).text();
     expect(index).toContain('safeguarding-policy.html');
     expect(index).toContain('Safeguarding policy statements');

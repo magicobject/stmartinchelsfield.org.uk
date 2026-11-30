@@ -2,10 +2,15 @@
   "name": "stmartinchelsfield-org-uk",
   "compatibility_date": "2026-09-10",
   "main": "src/worker/index.mjs",
+  "previews": {},
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
+    // Only /robots.txt runs the Worker first, so other hosts can be told not
+    // to crawl (see src/worker/index.mjs). All other files are served as
+    // static assets without invoking the Worker.
+    "run_worker_first": ["/robots.txt"],
     "html_handling": "auto-trailing-slash"
   },
   "vars": {

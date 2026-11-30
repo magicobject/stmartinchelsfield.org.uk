@@ -8,6 +8,15 @@ import { ALL_PAGES, HELP_PAGES } from './support/pages';
 // test/page-content.spec.ts asserts about noindex/robots meta tags. Ported
 // from kington-parishes' identical test/sitemap.spec.ts.
 
+// The sitemap lists the clean URL Cloudflare serves (/about, and / for the
+// homepage), because the .html form redirects to it.
+// What Cloudflare redirects /about.html to (and /index.html to /): the one
+// URL a crawler should be told about.
+function cleanUrl(path: string): string {
+  const withoutExtension = path.replace(/\.html$/, '');
+  return `https://www.stmartinchelsfield.org.uk${withoutExtension === '/index' ? '/' : withoutExtension}`;
+}
+
 const NOINDEX_PATHS = new Set(['/updates.html', ...HELP_PAGES.map((p) => p.path)]);
 
 test('sitemap.xml is well-formed and lists https URLs under the real domain', async ({ request }) => {
@@ -32,7 +41,7 @@ test('every real, indexable page is listed in the sitemap exactly once', async (
 
   for (const sitePage of ALL_PAGES) {
     if (NOINDEX_PATHS.has(sitePage.path)) continue;
-    const expected = `https://www.stmartinchelsfield.org.uk${sitePage.path}`;
+    const expected = cleanUrl(sitePage.path);
     expect(locs.has(expected), `expected ${expected} in sitemap.xml`).toBe(true);
   }
 });
@@ -41,9 +50,14 @@ test('the internal changelog, 404 and hidden help guide are never listed in the 
   const response = await request.get('/sitemap.xml');
   const body = await response.text();
 
-  expect(body).not.toContain('/updates.html');
-  expect(body).not.toContain('/404.html');
+  expect(body).not.toContain('/updates');
+  expect(body).not.toContain('/404');
   for (const helpPage of HELP_PAGES) {
-    expect(body).not.toContain(helpPage.path);
+    expect(body).not.toContain(helpPage.path.replace(/\.html$/, ''));
   }
+});
+
+test('no sitemap URL ends in .html, since those redirect to the clean URL', async ({ request }) => {
+  const body = await (await request.get('/sitemap.xml')).text();
+  expect(body).not.toMatch(/<loc>[^<]*\.html<\/loc>/);
 });

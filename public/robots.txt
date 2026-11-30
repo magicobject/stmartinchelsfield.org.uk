@@ -1,8 +1,11 @@
 User-agent: *
-Disallow: /
+Allow: /
 
-# This build hasn't been reviewed or approved by the parish yet - every page
-# also carries <meta name="robots" content="noindex, nofollow"> (see
-# src/pages.config.mjs). Switch this file back to "Allow: /" and add a
-# Sitemap: line pointing at /sitemap.xml only once the site is ready to go
-# live - see CLAUDE.md's "About this build" section.
+Sitemap: https://www.stmartinchelsfield.org.uk/sitemap.xml
+
+# The internal changelog (/updates), the 404 page and the hidden help guide
+# (/help...) are not listed in the sitemap and are marked noindex, nofollow
+# (page tag and X-Robots-Tag header). They are left crawlable on purpose: a
+# crawler has to be able to fetch a page to see its noindex instruction.
+# Other addresses that serve this same site (such as the workers.dev preview)
+# get a disallow-all robots.txt from the Worker (src/worker/index.mjs).
