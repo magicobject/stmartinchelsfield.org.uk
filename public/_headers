@@ -1,10 +1,11 @@
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-DzMmOtDY0MHWuEZHNNygNLOZjB+oaxbE50ugOEVf/Sk=' 'sha256-YMbEj26DYL9M2xJjCtqEWmtzq8YlYQnwxs4jyz5Yqyc='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-src https://www.google.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-DzMmOtDY0MHWuEZHNNygNLOZjB+oaxbE50ugOEVf/Sk=' 'sha256-YMbEj26DYL9M2xJjCtqEWmtzq8YlYQnwxs4jyz5Yqyc='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-src https://www.google.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: geolocation=(), camera=(), microphone=(), payment=()
   Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Cross-Origin-Opener-Policy: same-origin
 
 # Kept out of search engines: the internal changelog, the 404 page and the
 # hidden help guide. Everything else is indexable. Headers add up, so these
@@ -16,3 +17,16 @@
   X-Robots-Tag: noindex, nofollow
 /help*
   X-Robots-Tag: noindex, nofollow
+
+# Cache lifetimes. Every stylesheet and script on a page carries a content hash
+# in its URL (?v=..., added by scripts/build.mjs), so a changed file gets a new
+# URL and the old one can be kept for a year. Font files never change under the
+# same name. Images are not hashed, so they are kept for a day only.
+/css/*
+  Cache-Control: public, max-age=31536000, immutable
+/js/*
+  Cache-Control: public, max-age=31536000, immutable
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+/img/*
+  Cache-Control: public, max-age=86400
