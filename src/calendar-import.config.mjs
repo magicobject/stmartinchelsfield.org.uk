@@ -4,11 +4,12 @@
 //
 // WHAT IS PUBLISHED: a date, a time, a tidied title and a place. Never an event's notes
 // (they hold names, phone numbers and email addresses) and never anything on the deny list.
-// Agreed with Greg, 6 Nov 2026: the Crosby Room and Parish Room calendars are left out
-// (Greg allowed the Toddler Group, but its calendar entry repeats every Tuesday with no school
-// holidays, so it would show sessions that do not run; the Groups page describes it instead),
-// and funerals, weddings and memorial services for a named
-// person are never published. Every import comes as a pull request so the result is
+// Agreed with Greg, 6 Nov 2026: the Parish Room calendar is left out, and so was the Crosby Room
+// one until Greg asked for it on 30 Nov 2026 (it is read now, but only titles on the approved
+// list ever publish, so private bookings stay private). The Toddler Group is left out too: its
+// calendar entry repeats every Tuesday with no school holidays, so it would show sessions that
+// do not run; the Groups page describes it instead. Funerals, weddings and memorial services
+// for a named person are never published. Every import comes as a pull request so the result is
 // reviewed before it goes live.
 //
 // THE CALENDAR IDS are not in this repository (it is public, and these calendars hold
@@ -23,6 +24,9 @@ export const SOURCE_RULES = {
   'Church': { location: 'St Martin of Tours' },
   'Parish Events': { location: 'St Martin of Tours' },
   'Well Hill': { location: 'Well Hill Mission' },
+  // Added 30 Nov 2026. `idOptional`: until its ID is in the sources file the import warns and
+  // carries on without it, so the daily routine keeps working in the meantime.
+  'Crosby Room': { location: 'Brass Crosby Room', idOptional: true },
 };
 
 // A title is published only if, once tidied, it is on this list or is the tidy spelling of a
@@ -91,4 +95,24 @@ export const CANONICAL_TITLES = [
   { pattern: /local history/i, title: 'Local History Group' },
   { pattern: /repair cafe/i, title: 'Repair Cafe' },
   { pattern: /messy church/i, title: 'Messy Church (Benefice Event)' },
+];
+
+// The church-year name of a Sunday (or festival) is kept on the Google Calendar as an all-day
+// entry with the parish's own shorthand ("Trinity 14 Creation Sunday", "2nd of Advent"). Only
+// a name that matches a rule here is published, spelt the same way every time, and shown with
+// the day on the calendar page. First match wins. A Sunday's name that matches nothing is held
+// back and reported by the import, so a person can add a rule (same approach as ALLOWED_TITLES).
+const ordinal = (n) => {
+  const suffix = n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' })[n % 10] || 'th';
+  return `${n}${suffix}`;
+};
+export const SUNDAY_NAME_RULES = [
+  { pattern: /^trinity (\d+)\s*[-–:]?\s*(creation sunday|bible sunday)?$/i, name: (m) => `${ordinal(Number(m[1]))} Sunday after Trinity${m[2] ? ` (${m[2].replace(/w/g, (ch) => ch.toUpperCase())})` : ''}` },
+  { pattern: /^(\d+)(?:st|nd|rd|th) sunday (before|after) (advent|trinity|epiphany|easter|christmas)$/i, name: (m) => `${ordinal(Number(m[1]))} Sunday ${m[2].toLowerCase()} ${m[3][0].toUpperCase()}${m[3].slice(1).toLowerCase()}` },
+  { pattern: /^(\d+)(?:st|nd|rd|th) (?:sunday )?of (advent|lent|easter|christmas)$/i, name: (m) => `${ordinal(Number(m[1]))} Sunday of ${m[2][0].toUpperCase()}${m[2].slice(1).toLowerCase()}` },
+  { pattern: /^christ the king$/i, name: () => 'Christ the King' },
+  { pattern: /^advent sunday$/i, name: () => 'Advent Sunday' },
+  { pattern: /^harvest festival$/i, name: () => 'Harvest Festival' },
+  { pattern: /^all saints(?: day)?$/i, name: () => 'All Saints’ Day' },
+  { pattern: /^(palm sunday|easter day|easter sunday|pentecost|whitsun|trinity sunday|mothering sunday|epiphany|the baptism of christ|candlemas|ash wednesday|good friday|maundy thursday|ascension day|remembrance sunday)$/i, name: (m) => m[1].replace(/w/g, (ch) => ch.toUpperCase()) },
 ];

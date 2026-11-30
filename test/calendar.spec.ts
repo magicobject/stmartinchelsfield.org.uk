@@ -119,3 +119,12 @@ test('the calendar never causes the page to scroll horizontally, on mobile or de
     .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth))
     .toBe(true);
 });
+
+test('selecting a Sunday shows its church-year name under the date', async ({ page }) => {
+  await page.goto('/calendar.html');
+  await gotoMonth(page, 'December 2026');
+  await page.locator('.cal-day[data-date="2026-12-06"]').click();
+  await expect(page.locator('.cal-agenda-dayname')).toHaveText('2nd Sunday of Advent');
+  await page.locator('.cal-day[data-date="2026-12-08"]').click();
+  await expect(page.locator('.cal-agenda-dayname')).toHaveCount(0);
+});

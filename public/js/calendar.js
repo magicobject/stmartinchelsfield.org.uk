@@ -9,6 +9,7 @@
   var WEEKDAY_SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   var WEEKDAY_LONG = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
+  var dayNames = window.CALENDAR_DAY_NAMES || {};
   var eventsByDate = {};
   (window.CALENDAR_EVENTS || []).forEach(function (ev) {
     (eventsByDate[ev.date] = eventsByDate[ev.date] || []).push(ev);
@@ -71,6 +72,7 @@
     var heading = weekday + ' ' + d.getDate() + ' ' + MONTH_NAMES[d.getMonth()] + ' ' + d.getFullYear();
     var evs = eventsByDate[selected] || [];
     var html = '<h3 class="cal-agenda-heading">' + heading + '</h3>';
+    if (dayNames[selected]) html += '<p class="cal-agenda-dayname">' + escapeHtml(dayNames[selected]) + '</p>';
     if (!evs.length) {
       html += '<p class="cal-agenda-empty">Nothing on our calendar for this day.</p>';
     } else {

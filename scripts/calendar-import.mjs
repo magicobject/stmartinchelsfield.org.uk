@@ -14,7 +14,7 @@
 // a check for phone numbers, emails and web addresses still apply on top.
 
 import ICAL from 'ical.js';
-import { SOURCE_RULES, DENY_TITLE, BLOCKED_TEXT, ALLOWED_TITLES, TITLE_PREFIXES, CANONICAL_TITLES } from '../src/calendar-import.config.mjs';
+import { SOURCE_RULES, DENY_TITLE, BLOCKED_TEXT, ALLOWED_TITLES, TITLE_PREFIXES, CANONICAL_TITLES, SUNDAY_NAME_RULES } from '../src/calendar-import.config.mjs';
 
 const APPROVED = new Set([...ALLOWED_TITLES, ...CANONICAL_TITLES.map((c) => c.title)]);
 
@@ -83,6 +83,17 @@ export function shouldPublish(sourceName, { title, description, status }) {
   return { publish: true };
 }
 
+// The canonical name of a church-year day from the parish's all-day shorthand, or null.
+export function canonicalDayName(rawTitle) {
+  const text = normaliseText(rawTitle).replace(/[.\s]+$/, '');
+  if (DENY_TITLE.test(text) || BLOCKED_TEXT.test(text)) return null;
+  for (const { pattern, name } of SUNDAY_NAME_RULES) {
+    const match = pattern.exec(text);
+    if (match) return name(match);
+  }
+  return null;
+}
+
 function registerTimezones(root) {
   for (const vtz of root.getAllSubcomponents('vtimezone')) {
     const tz = new ICAL.Timezone(vtz);
@@ -114,6 +125,8 @@ export function importFeed(sourceName, icsText, { from, until }) {
   const left = {};
   const unlisted = new Set();
   const seen = new Set();
+  const dayNames = {};
+  const unnamedSundays = new Set();
   const skip = (reason) => { left[reason] = (left[reason] || 0) + 1; };
 
   const add = (parts, item, weekly) => {
@@ -134,8 +147,21 @@ export function importFeed(sourceName, icsText, { from, until }) {
 
   const dayOf = (time) => `${time.year}-${pad(time.month)}-${pad(time.day)}`;
 
+  // All-day entries are the church year's names for days ("Trinity 14", "Advent Sunday"):
+  // keep the recognised ones as the day's name. A Sunday with an unrecognised one is reported.
+  const addDayName = (time, item) => {
+    if (sourceName !== 'Church') return; // only the Church calendar carries the church year
+    const date = dayOf(time);
+    if (date < from || date > until) return;
+    if (item.component.getFirstPropertyValue('status') === 'CANCELLED') return;
+    const name = canonicalDayName(item.summary);
+    if (name) { dayNames[date] = name; return; }
+    const isSunday = new Date(Date.UTC(time.year, time.month - 1, time.day)).getUTCDay() === 0;
+    if (isSunday && !DENY_TITLE.test(item.summary) && !BLOCKED_TEXT.test(item.summary)) unnamedSundays.add(`${date}: ${normaliseText(item.summary)}`);
+  };
+
   const toParts = (time) => {
-    if (time.isDate) return null; // all-day entries (saints' days, Sundays of the church year) have no time
+    if (time.isDate) return null; // all-day entries have no time; their names are kept by addDayName
     if (time.zone === ICAL.Timezone.localTimezone) {
       return { date: dayOf(time), time: `${pad(time.hour)}:${pad(time.minute)}` };
     }
@@ -150,6 +176,7 @@ export function importFeed(sourceName, icsText, { from, until }) {
     if (!event.isRecurring()) {
       const parts = toParts(event.startDate);
       if (parts) add(parts, event, false);
+      else addDayName(event.startDate, event);
       continue;
     }
     const iterator = event.iterator();
@@ -159,12 +186,12 @@ export function importFeed(sourceName, icsText, { from, until }) {
       // an endless yearly all-day event would run until the library gives up.
       if (dayOf(details.startDate) > until) break;
       const parts = toParts(details.startDate);
-      if (!parts) continue;
+      if (!parts) { addDayName(details.startDate, details.item); continue; }
       if (parts.date > until) break;
       add(parts, details.item, weekly);
     }
   }
 
   events.sort((a, b) => (a.date === b.date ? a.time.localeCompare(b.time) : a.date.localeCompare(b.date)));
-  return { events, left, unlisted: [...unlisted].sort() };
+  return { events, left, unlisted: [...unlisted].sort(), dayNames, unnamedSundays: [...unnamedSundays].sort() };
 }

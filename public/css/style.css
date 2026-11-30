@@ -641,6 +641,7 @@ iframe.map-embed { width: 100%; height: 360px; border: 0; }
 .cal-chip--more { font-weight: 700; }
 .cal-agenda { margin-top: 26px; background: var(--paper); border-radius: var(--radius); padding: 22px; }
 .cal-agenda-heading { margin-top: 0; }
+.cal-agenda-dayname { margin: -0.25rem 0 0.75rem; font-style: italic; }
 .cal-agenda-list { list-style: none; padding: 0; margin: 0; }
 .cal-agenda-list li { display: flex; gap: 14px; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .cal-agenda-list li:last-child { border-bottom: none; }
