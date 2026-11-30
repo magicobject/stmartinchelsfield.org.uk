@@ -61,7 +61,7 @@ describe('importFeed', () => {
   test('a Sunday with an unrecognised all-day name is reported, not shown', () => {
     const { dayNames, unnamedSundays } = importFeed('Church', feed(vevent('u', ['DTSTART;VALUE=DATE:20261129', 'SUMMARY:Mystery Sunday'])), RANGE);
     assert.deepEqual(dayNames, {});
-    assert.deepEqual(unnamedSundays, ['2026-11-29: Mystery Sunday']);
+    assert.deepEqual(unnamedSundays, ['2026-11-29']); // the date only: a title could hold a name
   });
 
   test('only the Church calendar supplies Sunday names', () => {
@@ -156,5 +156,19 @@ describe('shouldPublish', () => {
     for (const title of ['Church: Electrical contractors', 'Church: Preparing for Harvest', 'Church:in use for concert rehearsals']) {
       assert.equal(shouldPublish('Church', { title }).publish, false, title);
     }
+  });
+});
+
+describe('Sunday-name hardening', () => {
+  test('an unrecognised Sunday is reported by date only, even with a name or hidden characters in the title', () => {
+    const { unnamedSundays } = importFeed('Church', feed(vevent('h', ['DTSTART;VALUE=DATE:20261129', 'SUMMARY:Pray for Jane Doe'])), RANGE);
+    assert.deepEqual(unnamedSundays, ['2026-11-29']);
+  });
+  test('capitals in the parish\'s wording do not change the published name; Trinity runs 1 to 27', () => {
+    assert.equal(canonicalDayName('PALM SUNDAY'), 'Palm Sunday');
+    assert.equal(canonicalDayName('TRINITY 14 CREATION SUNDAY'), '14th Sunday after Trinity (Creation Sunday)');
+    assert.equal(canonicalDayName('Trinity 0'), null);
+    assert.equal(canonicalDayName('Trinity 28'), null);
+    assert.equal(canonicalDayName('Trinity 27'), '27th Sunday after Trinity');
   });
 });

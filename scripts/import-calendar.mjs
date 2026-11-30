@@ -45,7 +45,15 @@ for (const name of Object.keys(SOURCE_RULES)) {
   const url = `https://calendar.google.com/calendar/ical/${encodeURIComponent(id)}/public/basic.ics`;
   const res = await fetch(url);
   if (!res.ok) throw new Error(`${name}: Google returned ${res.status} (is the calendar still public?)`);
-  const { events, left, unlisted, dayNames: names, unnamedSundays: unnamed } = importFeed(name, await res.text(), { from, until });
+  const feedText = await res.text();
+  let imported;
+  try {
+    imported = importFeed(name, feedText, { from, until });
+  } catch {
+    // The parser's own message can quote a line of the feed, which may hold a name.
+    throw new Error(`${name}: the calendar feed could not be read`);
+  }
+  const { events, left, unlisted, dayNames: names, unnamedSundays: unnamed } = imported;
   unlisted.forEach((t) => waiting.add(t));
   Object.assign(dayNames, names);
   unnamed.forEach((t) => unnamedSundays.add(t));
@@ -89,7 +97,7 @@ if (waiting.size) {
   [...waiting].sort().forEach((t) => console.log('  - ' + t));
 }
 if (unnamedSundays.size) {
-  console.log('\nSundays whose church-year name is not recognised, so no name is shown (add a rule to SUNDAY_NAME_RULES in src/calendar-import.config.mjs, then run again):');
+  console.log('\nSundays with an all-day entry whose church-year name is not recognised, so no name is shown (read the entry on the Church Google Calendar, then add a rule to SUNDAY_NAME_RULES in src/calendar-import.config.mjs, then run again):');
   [...unnamedSundays].sort().forEach((t) => console.log('  - ' + t));
 }
 console.log(`\nWrote ${all.length} events (${from} to ${until}) to src/events.imported.mjs`);
