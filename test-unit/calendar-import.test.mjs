@@ -3,7 +3,7 @@
 // the real calendars hold private bookings, funerals and phone numbers.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { importFeed, shouldPublish, tidyEvent } from '../scripts/calendar-import.mjs';
+import { importFeed, shouldPublish, tidyEvent, canonicalDayName } from '../scripts/calendar-import.mjs';
 
 const RANGE = { from: '2026-09-01', until: '2027-06-30' };
 
@@ -45,9 +45,28 @@ describe('importFeed', () => {
     assert.deepEqual(events.map((e) => e.date), ['2026-12-24', '2027-01-07']);
   });
 
-  test('all-day entries (no time) are skipped', () => {
-    const { events } = importFeed('Church', feed(vevent('d', ['DTSTART;VALUE=DATE:20261129', 'SUMMARY:Advent Sunday'])), RANGE);
+  test('all-day entries (no time) are not events, but a recognised Sunday name is kept for the day', () => {
+    const { events, dayNames } = importFeed('Church', feed(vevent('d', ['DTSTART;VALUE=DATE:20261129', 'SUMMARY:Advent Sunday'])), RANGE);
     assert.deepEqual(events, []);
+    assert.deepEqual(dayNames, { '2026-11-29': 'Advent Sunday' });
+  });
+
+  test('canonical Sunday names: the parish shorthand is spelt out one way', () => {
+    const cases = { 'Trinity 14 Creation Sunday': '14th Sunday after Trinity (Creation Sunday)', 'Trinity 21 - Bible Sunday': '21st Sunday after Trinity (Bible Sunday)', 'Trinity 22': '22nd Sunday after Trinity', 'Trinity 23': '23rd Sunday after Trinity', '2nd of Advent': '2nd Sunday of Advent', '1st of Christmas': '1st Sunday of Christmas', '2nd Sunday before Advent': '2nd Sunday before Advent', 'Christ the King': 'Christ the King' };
+    for (const [raw, canonical] of Object.entries(cases)) assert.equal(canonicalDayName(raw), canonical, raw);
+    assert.equal(canonicalDayName('Funeral of A. Person'), null);
+    assert.equal(canonicalDayName('Electrical works affecting church'), null);
+  });
+
+  test('a Sunday with an unrecognised all-day name is reported, not shown', () => {
+    const { dayNames, unnamedSundays } = importFeed('Church', feed(vevent('u', ['DTSTART;VALUE=DATE:20261129', 'SUMMARY:Mystery Sunday'])), RANGE);
+    assert.deepEqual(dayNames, {});
+    assert.deepEqual(unnamedSundays, ['2026-11-29: Mystery Sunday']);
+  });
+
+  test('only the Church calendar supplies Sunday names', () => {
+    const { dayNames } = importFeed('Parish Events', feed(vevent('p', ['DTSTART;VALUE=DATE:20261129', 'SUMMARY:Advent Sunday'])), RANGE);
+    assert.deepEqual(dayNames, {});
   });
 
   test('events outside the range are left out, and a repeat that started years ago still reaches it', () => {
@@ -90,9 +109,22 @@ describe('importFeed', () => {
   });
 
   test('an unknown calendar is refused rather than published', () => {
-    const { events, left } = importFeed('Crosby Room', feed(vevent('z', ['DTSTART:20261203T100000Z', 'SUMMARY:Toddler Group'])), RANGE);
+    const { events, left } = importFeed('Parish Room', feed(vevent('z', ['DTSTART:20261203T100000Z', 'SUMMARY:Toddler Group'])), RANGE);
     assert.deepEqual(events, []);
     assert.equal(left['unknown calendar'], 1);
+  });
+
+  test('Crosby Room: only approved public titles appear there, in the Brass Crosby Room; bookings stay private', () => {
+    const { events, left, unlisted } = importFeed('Crosby Room', feed(
+      vevent('c1', ['DTSTART:20261203T100000Z', 'SUMMARY:Mattins']),
+      vevent('c2', ['DTSTART:20261204T100000Z', 'SUMMARY:Smith family party']),
+      vevent('c3', ['DTSTART:20261205T100000Z', 'SUMMARY:Private booking']),
+    ), RANGE);
+    assert.deepEqual(events.map((e) => e.title), ['Mattins']);
+    assert.equal(events[0].location, 'Brass Crosby Room');
+    assert.deepEqual(unlisted, []); // counted, never listed: a hire's title can carry a name
+    assert.equal(left['not yet approved'], 1);
+    assert.equal(left['private or internal'], 1);
   });
 });
 

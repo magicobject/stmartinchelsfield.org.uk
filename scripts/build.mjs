@@ -19,7 +19,7 @@ import { renderSpecialNotices } from './render-special-notices.mjs';
 import { jsonForScript } from './json-for-script.mjs';
 import { SPOTLIGHT } from '../src/spotlight.config.mjs';
 import { renderSpotlight } from './render-spotlight.mjs';
-import { expandEvents, placeFor, formatTime12h, formatEventDate } from '../src/events.config.mjs';
+import { CHURCH_YEAR_DAY_NAMES, expandEvents, placeFor, formatTime12h, formatEventDate } from '../src/events.config.mjs';
 import { ensureSectionIds, extractSearchEntries, isSearchablePage, isIndexable, isHelpPage } from './build-search-index.mjs';
 import { splitNewsletterIssues, formatIssueMonth } from './newsletter-issues.mjs';
 
@@ -266,6 +266,7 @@ const footer = replaceTokens(
 // Generated from src/events.config.mjs on every build; edit the arrays there. No header comment is written into
 // the file itself, so internal file names are not published.
 const calendarEventsJs = `window.CALENDAR_EVENTS = ${JSON.stringify(expandEvents())};
+window.CALENDAR_DAY_NAMES = ${JSON.stringify(CHURCH_YEAR_DAY_NAMES)};
 `;
 writeFileSync(join(root, 'public', 'js', 'calendar-events.js'), calendarEventsJs);
 console.log('built public/js/calendar-events.js');

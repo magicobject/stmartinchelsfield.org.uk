@@ -13,12 +13,15 @@
 // December 2026); it is in git history.
 import { classifyEvent } from './event-kinds.mjs';
 
-import { IMPORTED_EVENTS } from './events.imported.mjs';
+import { IMPORTED_EVENTS, DAY_NAMES as IMPORTED_DAY_NAMES } from './events.imported.mjs';
 
 // Dated entries that are not on the Google Calendar (rare). Same shape as the imported ones:
 // { date: 'YYYY-MM-DD', time: 'HH:MM', title, location }. Optional `kind` / `special` set the
 // tags by hand (see src/event-kinds.mjs).
 export const MANUAL_EVENTS = [];
+
+// The church year's name for a day, shown beside the date on the calendar page.
+export const CHURCH_YEAR_DAY_NAMES = IMPORTED_DAY_NAMES;
 
 export const ONE_OFF_EVENTS = [...IMPORTED_EVENTS, ...MANUAL_EVENTS];
 
