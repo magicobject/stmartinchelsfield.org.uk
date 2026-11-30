@@ -105,3 +105,34 @@ describe('jsonForScript', () => {
     assert.deepEqual(JSON.parse(out), { name: title });
   });
 });
+
+// Crosby Room is a calendar of private hires: only a whole title that is on the approved list may
+// publish there, never a title that merely contains a public event's words (security review, PR 57).
+import { importFeed as importCrosbyFeed } from '../scripts/calendar-import.mjs';
+import { DAY_NAMES } from '../src/events.imported.mjs';
+import { BLOCKED_TEXT as BLOCKED } from '../src/calendar-import.config.mjs';
+
+const ics = (...titles) => ['BEGIN:VCALENDAR', 'VERSION:2.0', ...titles.flatMap((t, i) => ['BEGIN:VEVENT', `UID:c${i}`, 'DTSTART:20261201T100000Z', `SUMMARY:${t}`, 'DESCRIPTION:Jo 07700 900123 jo@example.com', 'END:VEVENT']), 'END:VCALENDAR'].join('\r\n');
+
+describe('Crosby Room only publishes exact approved titles', () => {
+  const HIRES = ['Piano lessons - Jane Doe', 'Driving lessons', 'Guitar lessons (Mr Patel)', 'Choir practice - Smith family party', 'Repair cafe committee at Jane Doe', 'Local history society AGM - J Bloggs', 'Quiz night fundraiser for Jo Smith', 'Messy church planning, Rev Jo', 'Autumn walk club (Jo Bloggs)', 'Bells quarter peal practice - Smith'];
+  test('hire titles that contain a public event\'s words are held back', () => {
+    const { events } = importCrosbyFeed('Crosby Room', ics(...HIRES), { from: '2026-12-01', until: '2026-12-02' });
+    assert.deepEqual(events, []);
+  });
+  test('a whole approved title still publishes, in the Brass Crosby Room', () => {
+    const { events } = importCrosbyFeed('Crosby Room', ics('mattins'), { from: '2026-12-01', until: '2026-12-02' });
+    assert.deepEqual(events.map((e) => [e.title, e.location]), [['Mattins', 'Brass Crosby Room']]);
+  });
+});
+
+describe('published church-year day names', () => {
+  test('every name is from the closed vocabulary and every date is in range', () => {
+    const shape = /^(\d{1,2}(st|nd|rd|th) Sunday (before|after|of) [A-Z][a-z]+( \((Creation|Bible) Sunday\))?|Christ the King|Advent Sunday|Harvest Festival|All Saints’ Day|Palm Sunday|Easter Day|Easter Sunday|Pentecost|Whitsun|Trinity Sunday|Mothering Sunday|Epiphany|Candlemas|Ash Wednesday|Good Friday|Maundy Thursday|Ascension Day|Remembrance Sunday)$/;
+    for (const [date, name] of Object.entries(DAY_NAMES)) {
+      assert.match(date, /^\d{4}-\d{2}-\d{2}$/);
+      assert.match(name, shape, name);
+      assert.equal(BLOCKED.test(name), false, name);
+    }
+  });
+});

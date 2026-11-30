@@ -116,11 +116,11 @@ describe('importFeed', () => {
 
   test('Crosby Room: only approved public titles appear there, in the Brass Crosby Room; bookings stay private', () => {
     const { events, left, unlisted } = importFeed('Crosby Room', feed(
-      vevent('c1', ['DTSTART:20261203T100000Z', 'SUMMARY:Repair Cafe']),
+      vevent('c1', ['DTSTART:20261203T100000Z', 'SUMMARY:Mattins']),
       vevent('c2', ['DTSTART:20261204T100000Z', 'SUMMARY:Smith family party']),
       vevent('c3', ['DTSTART:20261205T100000Z', 'SUMMARY:Private booking']),
     ), RANGE);
-    assert.deepEqual(events.map((e) => e.title), ['Repair Cafe']);
+    assert.deepEqual(events.map((e) => e.title), ['Mattins']);
     assert.equal(events[0].location, 'Brass Crosby Room');
     assert.deepEqual(unlisted, ['Smith family party']);
     assert.equal(left['private or internal'], 1);

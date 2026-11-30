@@ -51,6 +51,10 @@ export function normaliseText(value) {
 export function tidyEvent(sourceName, rawTitle) {
   const rule = SOURCE_RULES[sourceName];
   let title = normaliseText(rawTitle);
+  if (rule.exactTitlesOnly) {
+    const exact = ALLOWED_TITLES.find((allowed) => allowed.toLowerCase() === title.toLowerCase());
+    return { title: exact || title, location: rule.location };
+  }
   let location = rule.location;
   let canonicalLocation;
   for (const { pattern, location: where } of TITLE_PREFIXES) {
@@ -79,7 +83,8 @@ export function shouldPublish(sourceName, { title, description, status }) {
   // A memorial service with notes is one for a named person; the parish-wide one has none.
   if (/memorial/i.test(text) && normaliseText(description)) return { publish: false, reason: 'private or internal' };
   const tidy = tidyEvent(sourceName, text).title;
-  if (!APPROVED.has(tidy)) return { publish: false, reason: 'not yet approved', unlisted: tidy };
+  const approved = SOURCE_RULES[sourceName].exactTitlesOnly ? ALLOWED_TITLES.includes(tidy) : APPROVED.has(tidy);
+  if (!approved) return { publish: false, reason: 'not yet approved', unlisted: tidy };
   return { publish: true };
 }
 
