@@ -5,4 +5,14 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: geolocation=(), camera=(), microphone=(), payment=()
   Strict-Transport-Security: max-age=31536000; includeSubDomains
+
+# Kept out of search engines: the internal changelog, the 404 page and the
+# hidden help guide. Everything else is indexable. Headers add up, so these
+# are in addition to the block above. (Cloudflare serves each page at both
+# /name and /name.html, hence the trailing *.)
+/updates*
+  X-Robots-Tag: noindex, nofollow
+/404*
+  X-Robots-Tag: noindex, nofollow
+/help*
   X-Robots-Tag: noindex, nofollow

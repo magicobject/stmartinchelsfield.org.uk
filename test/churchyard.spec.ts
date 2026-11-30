@@ -53,7 +53,7 @@ test.describe('Churchyard page', () => {
 
   test('is in the sitemap once and found by site search', async ({ request }) => {
     const sitemap = await (await request.get('/sitemap.xml')).text();
-    expect(sitemap.split('/churchyard.html').length - 1).toBe(1);
+    expect(sitemap.split('/churchyard</loc>').length - 1).toBe(1);
     const index = await (await request.get('/search-index.json')).text();
     expect(index).toContain('churchyard.html');
   });
