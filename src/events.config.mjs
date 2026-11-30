@@ -12,6 +12,7 @@
 // Calendar. Before 6 Nov 2026 this file held a hand-scraped copy (September to
 // December 2026); it is in git history.
 import { classifyEvent } from './event-kinds.mjs';
+import { commonWorshipSundayNames, mergeParishExtras } from './church-year.mjs';
 
 import { IMPORTED_EVENTS, DAY_NAMES as IMPORTED_DAY_NAMES } from './events.imported.mjs';
 
@@ -20,8 +21,14 @@ import { IMPORTED_EVENTS, DAY_NAMES as IMPORTED_DAY_NAMES } from './events.impor
 // tags by hand (see src/event-kinds.mjs).
 export const MANUAL_EVENTS = [];
 
-// The church year's name for a day, shown beside the date on the calendar page.
-export const CHURCH_YEAR_DAY_NAMES = IMPORTED_DAY_NAMES;
+// The church year's name for a Sunday ("Second Sunday of Advent"), shown beside the date on the
+// calendar page. The Common Worship name is worked out from the date (src/church-year.mjs), so
+// every Sunday has one; the parish's own all-day entries only add local extras such as
+// "Creation Sunday" or "Harvest Festival". Ends at the close of 2027.
+export const CHURCH_YEAR_DAY_NAMES = mergeParishExtras(
+  commonWorshipSundayNames('2026-09-01', '2027-12-31'),
+  IMPORTED_DAY_NAMES,
+);
 
 export const ONE_OFF_EVENTS = [...IMPORTED_EVENTS, ...MANUAL_EVENTS];
 
