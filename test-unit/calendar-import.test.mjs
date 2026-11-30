@@ -122,7 +122,8 @@ describe('importFeed', () => {
     ), RANGE);
     assert.deepEqual(events.map((e) => e.title), ['Mattins']);
     assert.equal(events[0].location, 'Brass Crosby Room');
-    assert.deepEqual(unlisted, ['Smith family party']);
+    assert.deepEqual(unlisted, []); // counted, never listed: a hire's title can carry a name
+    assert.equal(left['not yet approved'], 1);
     assert.equal(left['private or internal'], 1);
   });
 });

@@ -136,3 +136,11 @@ describe('published church-year day names', () => {
     }
   });
 });
+
+describe('held-back Crosby Room titles are counted, never listed', () => {
+  test('a hirer\'s name is not in the importer\'s report', () => {
+    const { unlisted, left } = importCrosbyFeed('Crosby Room', ics('Piano lessons - Jane Doe'), { from: '2026-12-01', until: '2026-12-02' });
+    assert.deepEqual(unlisted, []);
+    assert.equal(left['not yet approved'], 1);
+  });
+});
