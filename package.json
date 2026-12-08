@@ -30,7 +30,7 @@
     "@playwright/test": "^1.65.1",
     "@types/node": "^26.6.11",
     "ical.js": "^2.2.1",
-    "node-html-parser": "^9.0.7",
+    "node-html-parser": "^9.0.10",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   }
