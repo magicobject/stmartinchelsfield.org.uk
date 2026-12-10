@@ -5,7 +5,7 @@
 // To add something that is not on the Google Calendar, use MANUAL_EVENTS in
 // src/events.config.mjs. To change what the calendar says, change the Google Calendar and
 // run the import again.
-export const IMPORT_META = { importedAt: '2026-12-08', from: '2026-09-01', until: '2027-06-30' };
+export const IMPORT_META = { importedAt: '2026-12-10', from: '2026-09-01', until: '2027-06-30' };
 
 export const IMPORTED_EVENTS = [
   { date: "2026-09-02", time: "09:30", title: "Holy Communion (BCP)", location: "St Martin of Tours", weekly: true },
@@ -27,8 +27,8 @@ export const IMPORTED_EVENTS = [
   { date: "2026-09-16", time: "10:30", title: "Visiting Ringers", location: "St Martin of Tours" },
   { date: "2026-09-16", time: "14:30", title: "Chelsfield Community Cafe", location: "Chelsfield Village Hall" },
   { date: "2026-09-18", time: "20:00", title: "Choir Practice", location: "St Martin of Tours", weekly: true },
-  { date: "2026-09-19", time: "10:00", title: "Repair Cafe", location: "St Mary's" },
   { date: "2026-09-19", time: "10:00", title: "Autumn Walk from St Martin's Church", location: "St Martin of Tours" },
+  { date: "2026-09-19", time: "10:00", title: "Repair Cafe", location: "St Mary's" },
   { date: "2026-09-20", time: "09:30", title: "Holy Communion", location: "St Martin of Tours" },
   { date: "2026-09-20", time: "17:00", title: "Bells Quarter Peal", location: "St Martin of Tours" },
   { date: "2026-09-20", time: "18:30", title: "Choral Evensong", location: "St Martin of Tours" },
@@ -127,7 +127,7 @@ export const IMPORTED_EVENTS = [
   { date: "2026-12-14", time: "19:45", title: "Bell Ringing Practice", location: "St Martin of Tours", weekly: true },
   { date: "2026-12-16", time: "09:30", title: "Holy Communion (BCP)", location: "St Martin of Tours", weekly: true },
   { date: "2026-12-16", time: "14:30", title: "Chelsfield Community Cafe", location: "Chelsfield Village Hall" },
-  { date: "2026-12-17", time: "19:00", title: "Village School Christmas Service", location: "St Martin of Tours" },
+  { date: "2026-12-17", time: "18:00", title: "Village School Christmas Service", location: "St Martin of Tours" },
   { date: "2026-12-18", time: "20:00", title: "Choir Practice", location: "St Martin of Tours", weekly: true },
   { date: "2026-12-19", time: "16:00", title: "Messy Church (Benefice Event)", location: "St Mary's" },
   { date: "2026-12-19", time: "19:00", title: "Worlds End Music Concert", location: "St Martin of Tours" },
