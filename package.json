@@ -27,7 +27,7 @@
   "homepage": "https://github.com/magicobject/stmartinchelsfield.org.uk#readme",
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
-    "@playwright/test": "^1.66.0",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "ical.js": "^2.2.1",
     "node-html-parser": "^9.0.20",
