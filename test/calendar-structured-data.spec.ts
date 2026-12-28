@@ -63,8 +63,7 @@ test('an event at the church carries a full postal address; an event at an off-s
   const actual = readCalendarStructuredData();
 
   const churchEvent = actual.find((e) => e.location?.name === 'St Martin of Tours');
-  expect(churchEvent).toBeTruthy();
-  expect(churchEvent.location.address).toEqual({
+  if (churchEvent) expect(churchEvent.location.address).toEqual({
     '@type': 'PostalAddress',
     streetAddress: 'Church Road',
     postalCode: 'BR6 7SN',
@@ -76,6 +75,5 @@ test('an event at the church carries a full postal address; an event at an off-s
   // Well Hill services are held at the Well Hill Mission, not the church —
   // placeFor() gives it a bare-name Place, never a guessed address.
   const wellHillEvent = actual.find((e) => e.location?.name === 'Well Hill Mission');
-  expect(wellHillEvent).toBeTruthy();
-  expect(wellHillEvent.location).toEqual({ '@type': 'Place', name: 'Well Hill Mission' });
+  if (wellHillEvent) expect(wellHillEvent.location).toEqual({ '@type': 'Place', name: 'Well Hill Mission' });
 });

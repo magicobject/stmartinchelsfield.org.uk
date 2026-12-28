@@ -65,7 +65,7 @@ test('the Groups page Churchyard Working Party card links to the Churchyard page
   await expect(card.locator('a[href="churchyard.html"]')).toHaveCount(1);
 });
 
-test('the calendar still lists the working party on first Saturdays at 9am (the page and the calendar agree)', async ({ request }) => {
+test('the calendar still lists the working party on first Saturdays at 9am (the page and the calendar agree)', { tag: '@live-calendar' }, async ({ request }) => {
   const body = await (await request.get('/js/calendar-events.js')).text();
   const events: { date: string; time: string; title: string }[] = JSON.parse(body.slice(body.indexOf('['), body.lastIndexOf(']') + 1));
   const wp = events.filter((e) => e.title === 'Churchyard Working Party');

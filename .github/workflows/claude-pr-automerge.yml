@@ -61,6 +61,7 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
+          fetch-depth: 0
 
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
@@ -74,6 +75,24 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
 
+      # Calendar imports merge with nobody looking, so long as they change only the calendar.
+      # This runs before any of the pull request's code does, from a separate checkout of main.
+      - name: Check a calendar import changes only the calendar
+        id: calendar
+        if: startsWith(github.event.pull_request.head.ref, 'claude/calendar-import-')
+        continue-on-error: true
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          git worktree add --detach "$RUNNER_TEMP/main" origin/main
+          cd "$RUNNER_TEMP/main"
+          npm ci --ignore-scripts
+          if result=$(node scripts/check-calendar-pr.mjs "$HEAD_SHA" 2>&1); then ok=true; else ok=false; fi
+          echo "$result"
+          echo "ok=$ok" >> "$GITHUB_OUTPUT"
+          echo "result=$(printf '%s' "$result" | tail -n 1)" >> "$GITHUB_OUTPUT"
+
       - run: npm ci
 
       - run: npx playwright install --with-deps chromium
@@ -82,6 +101,18 @@ jobs:
         id: tests
         continue-on-error: true
         run: npm test
+
+      # Advisory: does the new calendar still agree with what the pages say? Never holds a merge.
+      - name: Compare the calendar with the pages
+        id: agreement
+        if: startsWith(github.event.pull_request.head.ref, 'claude/calendar-import-')
+        continue-on-error: true
+        run: npm run check:calendar
+
+      - name: Run this repo's unit tests
+        id: unit
+        continue-on-error: true
+        run: npm run test:unit
 
       - name: Run this repo's security audit
         id: audit
@@ -106,6 +137,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
+          CALENDAR_OK: ${{ steps.calendar.outputs.ok }}
         run: |
           set -euo pipefail
           if [[ "$HEAD_REF" == dependabot/* ]]; then
@@ -127,6 +159,10 @@ jobs:
             else
               tier=complex
             fi
+            # A calendar import is judged by what it changes, not by its label (gnarly still holds).
+            if [[ "$HEAD_REF" == claude/calendar-import-* && "$tier" != gnarly ]]; then
+              if [[ "$CALENDAR_OK" == "true" ]]; then tier=calendar; else tier=complex; fi
+            fi
           fi
           echo "tier=$tier" >> "$GITHUB_OUTPUT"
 
@@ -147,20 +183,21 @@ jobs:
           TIER: ${{ steps.tier.outputs.tier }}
           APPROVED: ${{ steps.approval.outputs.approved }}
           TESTS_OUTCOME: ${{ steps.tests.outcome }}
+          UNIT_OUTCOME: ${{ steps.unit.outcome }}
           AUDIT_OUTCOME: ${{ steps.audit.outcome }}
         run: |
           action=hold
-          if [[ "$TESTS_OUTCOME" == "success" && "$AUDIT_OUTCOME" == "success" ]]; then
+          if [[ "$TESTS_OUTCOME" == "success" && "$UNIT_OUTCOME" == "success" && "$AUDIT_OUTCOME" == "success" ]]; then
             gate_ok=true
           else
             gate_ok=false
           fi
-          reason="level: $LEVEL, tier: $TIER, tests: $TESTS_OUTCOME, audit: $AUDIT_OUTCOME"
+          reason="level: $LEVEL, tier: $TIER, tests: $TESTS_OUTCOME, unit: $UNIT_OUTCOME, audit: $AUDIT_OUTCOME"
           if [[ "$gate_ok" == "true" ]]; then
             case "$LEVEL" in
               always) action=merge ;;
               standard)
-                if [[ "$TIER" == "simple" ]]; then
+                if [[ "$TIER" == "simple" || "$TIER" == "calendar" ]]; then
                   action=merge
                 elif [[ "$TIER" == "complex" && "$APPROVED" == "true" ]]; then
                   action=merge
@@ -169,7 +206,7 @@ jobs:
                 fi
                 ;;
               careful)
-                if [[ "$TIER" == "simple" ]]; then action=merge; fi
+                if [[ "$TIER" == "simple" || "$TIER" == "calendar" ]]; then action=merge; fi
                 ;;
               never) ;;
             esac
@@ -185,8 +222,25 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          TIER: ${{ steps.tier.outputs.tier }}
         run: |
-          gh pr merge --squash --delete-branch "$PR_NUMBER"
+          # Cloud sessions open drafts by default, and GitHub will not merge a draft.
+          if [[ "$TIER" == "calendar" && "$(gh pr view "$PR_NUMBER" --json isDraft -q .isDraft)" == "true" ]]; then
+            gh pr ready "$PR_NUMBER"
+          fi
+          # Nobody reads an import, so its own title and commit text do not go into main's history.
+          message=()
+          if [[ "$TIER" == "calendar" ]]; then message=(--subject "Calendar import (#$PR_NUMBER)" --body ""); fi
+          gh pr merge --squash --delete-branch --match-head-commit "$HEAD_SHA" "${message[@]}" "$PR_NUMBER"
+
+      - name: Tell Greg if the calendar and the pages now disagree
+        if: steps.agreement.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          gh pr comment "$PR_NUMBER" --body "@magicobject the parish calendar no longer agrees with something our pages say (for example a group's usual day or time). This did not hold the import. See the 'Compare the calendar with the pages' step of this run."
 
       - name: Leave a note if held for review
         if: steps.decide.outputs.action != 'merge' && steps.tier.outputs.tier != 'gnarly'
@@ -194,7 +248,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           REASON: ${{ steps.decide.outputs.reason }}
+          CALENDAR_RESULT: ${{ steps.calendar.outputs.result }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
         run: |
+          # A held calendar import blocks all later ones, so make sure Greg hears about it.
+          if [[ "$HEAD_REF" == claude/calendar-import-* ]]; then
+            REASON="$REASON). @magicobject the daily calendar import is stuck until this is dealt with ($CALENDAR_RESULT"
+          fi
           gh pr comment "$PR_NUMBER" --body "Held for review — $REASON. See this run's logs for the specific reason. Left open rather than merged, closed or deleted."
 
       # Gnarly never auto-merges regardless of gate or level, and always

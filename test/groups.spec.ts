@@ -68,7 +68,7 @@ test.describe('Groups & activities cards', () => {
   });
 });
 
-test.describe('the calendar agrees with what the cards say', () => {
+test.describe('the calendar agrees with what the cards say', { tag: '@live-calendar' }, () => {
   test('Choir Practice carries on past 13 November (it was a calendar error), but not on Christmas Day', async ({ request }) => {
     const choir = (await loadEvents(request)).filter((e) => e.title === 'Choir Practice').map((e) => e.date);
     expect(choir).toContain('2026-11-20');

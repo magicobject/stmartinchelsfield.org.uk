@@ -4,6 +4,8 @@ const PORT = Number(process.env.TEST_PORT ?? 4177);
 
 export default defineConfig({
   testDir: './test',
+  // Tests of what the parish has in its calendar, not of our code: see playwright.calendar.config.ts.
+  grepInvert: /@live-calendar/,
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,

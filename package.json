@@ -8,6 +8,8 @@
     "build": "node scripts/build.mjs",
     "test": "playwright test",
     "test:unit": "node --test \"test-unit/**/*.test.mjs\"",
+    "changelog:calendar": "node scripts/add-calendar-changelog.mjs",
+    "check:calendar": "node --test \"test-live/**/*.test.mjs\" && playwright test --config playwright.calendar.config.ts",
     "test:ui": "playwright test --ui",
     "test:headed": "playwright test --headed",
     "serve": "tsx test/support/static-server.ts",

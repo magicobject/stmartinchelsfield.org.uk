@@ -1,0 +1,98 @@
+// The merge gate's "only the calendar changed" rules. These replace a person's review, so
+// every way in that they close has a test here.
+import { test, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { renderImportedModule } from '../scripts/render-imported-events.mjs';
+import {
+  unexpectedFiles, parseImportedModule, dataProblems, dropProblem, growthProblem, buildNumberProblem,
+} from '../scripts/calendar-pr-rules.mjs';
+import { countChanges, withCalendarEntry, nextBuildNumber } from '../scripts/calendar-changelog.mjs';
+import { canonicalDayName } from '../scripts/calendar-import.mjs';
+
+const meta = { importedAt: '2026-12-28', from: '2026-09-01', until: '2027-06-30' };
+const event = { date: '2026-12-24', time: '23:30', title: 'Midnight Mass', location: 'St Martin of Tours' };
+const moduleWith = (events, dayNames = {}) => renderImportedModule(meta, events, dayNames);
+const problemsIn = (events, dayNames) => dataProblems(parseImportedModule(moduleWith(events, dayNames)));
+
+describe('which files an import may change', () => {
+  test('the calendar data, the changelog, the build number and the built site', () => {
+    assert.deepEqual(unexpectedFiles(['src/events.imported.mjs', 'src/pages/updates.html', 'build-number.json', 'public/calendar.html']), []);
+  });
+  test('anything else is refused', () => {
+    const others = ['src/calendar-import.config.mjs', 'scripts/build.mjs', '.github/workflows/claude-pr-automerge.yml', 'test/calendar.spec.ts', 'package.json'];
+    assert.deepEqual(unexpectedFiles(others), others);
+  });
+});
+
+describe('the data file', () => {
+  test('the committed one is exactly what the importer writes, and passes', () => {
+    const text = readFileSync(new URL('../src/events.imported.mjs', import.meta.url), 'utf8');
+    assert.deepEqual(dataProblems(parseImportedModule(text)), []);
+  });
+  test('round-trips events, weekly flags and Sunday names', () => {
+    const parsed = parseImportedModule(moduleWith([{ ...event, weekly: true }], { '2026-12-06': '2nd Sunday of Advent' }));
+    assert.equal(parsed.events[0].weekly, true);
+    assert.equal(parsed.dayNames['2026-12-06'], '2nd Sunday of Advent');
+  });
+  test('code added anywhere in the file is refused', () => {
+    const good = moduleWith([event]);
+    for (const bad of [
+      `${good}process.exit(0);\n`,
+      good.replace('export const IMPORTED_EVENTS = [', 'export const IMPORTED_EVENTS = [ ...globalThis.x,'),
+      good.replace('"Midnight Mass"', '"Midnight Mass" + process.env.HOME'),
+      good.replace("until: '2027-06-30' };", "until: '2027-06-30' }; fetch('https://example.com');"),
+    ]) assert.throws(() => parseImportedModule(bad));
+  });
+  test('a title nobody approved, contact details or an unknown place are refused', () => {
+    for (const changed of [
+      { title: 'Funeral of A Person' }, { title: 'Coffee with Jane 07700900123' }, { location: '1 Some Road' }, { date: 'soon' }, { date: '2027-02-30' }, { date: '2099-01-01' }, { time: '99:99' },
+    ]) assert.notDeepEqual(problemsIn([{ ...event, ...changed }]), []);
+  });
+  test('the same event twice is refused', () => {
+    assert.notDeepEqual(problemsIn([event, event]), []);
+  });
+  test('a Sunday name must be one the naming rules can produce', () => {
+    for (const raw of ['Trinity 14 Creation Sunday', '2nd of Advent', 'Christ the King', 'all saints', 'Ascension Day', '3rd Sunday before Advent']) {
+      assert.deepEqual(problemsIn([event], { '2026-12-06': canonicalDayName(raw) }), [], raw);
+    }
+    assert.notDeepEqual(problemsIn([event], { '2026-12-06': 'In memory of A Person' }), []);
+  });
+});
+
+describe('losing events', () => {
+  const upcoming = (count) => Array.from({ length: count }, () => event);
+  test('a few cancellations are fine; past events do not count', () => {
+    assert.equal(dropProblem(upcoming(100), upcoming(80), '2026-12-01'), null);
+    assert.equal(dropProblem(upcoming(100), [], '2027-01-01'), null);
+  });
+  test('a feed that has mostly vanished is held', () => {
+    assert.match(dropProblem(upcoming(100), upcoming(60), '2026-12-01'), /100 to 60/);
+  });
+});
+
+describe('a flood of events', () => {
+  test('is held', () => {
+    assert.equal(growthProblem(25, 0), null);
+    assert.equal(growthProblem(300, 290), null);
+    assert.ok(growthProblem(400, 0));
+  });
+});
+
+describe('the changelog and build number', () => {
+  const changelog = '<div class="wrap" style="max-width:74ch;">\n    <p>older</p>\n</div>\n';
+  test('the entry is a fixed sentence with counts, added above the older ones', () => {
+    const changes = countChanges([event], [{ ...event, time: '23:00' }]);
+    assert.deepEqual(changes, { added: 1, removed: 1 });
+    const updated = withCalendarEntry(changelog, { date: '2026.12.28', build: 2 }, changes);
+    assert.match(updated, /Build 2026\.12\.28\.002[\s\S]*28 December 2026[\s\S]*1 added, 1 removed[\s\S]*<p>older<\/p>/);
+  });
+  test('the build number must be exactly the next one', () => {
+    const previous = { date: '2026.12.28', build: 1 };
+    assert.deepEqual(nextBuildNumber(previous, '2026.12.29'), { date: '2026.12.29', build: 1 });
+    assert.equal(buildNumberProblem('{\n  "date": "2026.12.28",\n  "build": 2\n}\n', previous, '2026-12-28'), null);
+    for (const bad of ['{ "date": "Jane Example", "build": 2 }', '{\n  "date": "2026.12.28",\n  "build": 9\n}\n', 'nonsense']) {
+      assert.ok(buildNumberProblem(bad, previous, '2026-12-28'), bad);
+    }
+  });
+});
