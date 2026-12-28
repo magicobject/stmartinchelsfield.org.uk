@@ -16,7 +16,25 @@
 // private bookings). They live in `.calendar-sources.local.json`, which git ignores; see
 // `.calendar-sources.example.json` for its shape.
 
-export const IMPORT_RANGE = { from: '2026-09-01', until: '2027-06-30' };
+// The range moves forward with the date of the import: to the end of the sixth month ahead,
+// keeping the last twelve months of past events (never earlier than the first import). The
+// merge gate requires an import's range to be exactly this for its date.
+export const FIRST_IMPORT_DATE = '2026-09-01';
+export const MONTHS_AHEAD = 6;
+export const MONTHS_KEPT = 12;
+
+export function importRange(today) {
+  const match = /^(\d{4})-(\d{2})-\d{2}$/.exec(today);
+  if (!match) throw new RangeError('the import date must be YYYY-MM-DD');
+  const year = Number(match[1]);
+  const monthIndex = Number(match[2]) - 1;
+  const isoDate = (month, day) => new Date(Date.UTC(year, month, day)).toISOString().slice(0, 10);
+  const kept = isoDate(monthIndex - MONTHS_KEPT, 1);
+  return {
+    from: kept > FIRST_IMPORT_DATE ? kept : FIRST_IMPORT_DATE,
+    until: isoDate(monthIndex + MONTHS_AHEAD + 1, 0), // day 0: the last day of the month before
+  };
+}
 
 // One entry per calendar the importer may read. `location` is where its events are held
 // unless the title says otherwise (see TITLE_PREFIXES); `only` keeps just matching titles.

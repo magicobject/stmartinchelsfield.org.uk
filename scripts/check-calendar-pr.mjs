@@ -10,7 +10,7 @@ import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import {
   DATA_FILE, CHANGELOG_FILE, BUILD_NUMBER_FILE,
-  unexpectedFiles, parseImportedModule, dataProblems, dropProblem, growthProblem, buildNumberProblem,
+  unexpectedFiles, parseImportedModule, dataProblems, rangeProblem, dropProblem, growthProblem, buildNumberProblem,
 } from './calendar-pr-rules.mjs';
 import { countChanges, nextBuildNumber, withCalendarEntry } from './calendar-changelog.mjs';
 
@@ -56,12 +56,13 @@ const today = new Date().toISOString().slice(0, 10);
 if (Math.abs(Date.parse(today) - Date.parse(committedDate)) > 7 * 86_400_000) refuse(['the import is more than a week old']);
 
 const previousBuild = JSON.parse(show(base, BUILD_NUMBER_FILE));
-const changes = countChanges(previous.events, next.events);
+const changes = countChanges(previous.events, next.events, next.meta.from);
 const expectedChangelog = withCalendarEntry(show(base, CHANGELOG_FILE), nextBuildNumber(previousBuild, committedDate.replaceAll('-', '.')), changes);
 const problems = [
   ...dataProblems(next),
-  dropProblem(previous.events, next.events, today),
-  growthProblem(changes.added, changes.removed),
+  rangeProblem(previous.meta, next.meta, today),
+  dropProblem(previous, next, today),
+  growthProblem(previous, next),
   show(head, CHANGELOG_FILE) === expectedChangelog ? null : 'the changelog is not the standard entry (use npm run changelog:calendar)',
   buildNumberProblem(show(head, BUILD_NUMBER_FILE), previousBuild, committedDate),
 ].filter(Boolean);

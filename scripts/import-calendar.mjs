@@ -3,7 +3,7 @@
 // file it changes is that one. Rules: src/calendar-import.config.mjs. Review the diff, run
 // `npm test`, and open a pull request; nothing is live until that merges.
 //
-//   npm run import:calendar                      (range from the config)
+//   npm run import:calendar                      (the rolling range for today, see importRange)
 //   npm run import:calendar -- --from=2026-09-01 --until=2027-06-30
 //
 // The calendar IDs come from .calendar-sources.local.json (git-ignored; see the .example
@@ -14,12 +14,14 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { importFeed } from './calendar-import.mjs';
 import { renderImportedModule } from './render-imported-events.mjs';
-import { IMPORT_RANGE, SOURCE_RULES } from '../src/calendar-import.config.mjs';
+import { importRange, SOURCE_RULES } from '../src/calendar-import.config.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = Object.fromEntries(process.argv.slice(2).filter((a) => a.startsWith('--')).map((a) => a.slice(2).split('=')));
-const from = args.from || IMPORT_RANGE.from;
-const until = args.until || IMPORT_RANGE.until;
+const importedAt = new Date().toISOString().slice(0, 10);
+const range = importRange(importedAt);
+const from = args.from || range.from;
+const until = args.until || range.until;
 for (const d of [from, until]) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) throw new Error(`dates must be YYYY-MM-DD, got "${d}"`);
 }
@@ -70,7 +72,7 @@ for (const name of Object.keys(SOURCE_RULES)) {
 }
 all.sort((a, b) => (a.date === b.date ? a.time.localeCompare(b.time) : a.date.localeCompare(b.date)));
 
-const body = renderImportedModule({ importedAt: new Date().toISOString().slice(0, 10), from, until }, all, dayNames);
+const body = renderImportedModule({ importedAt, from, until }, all, dayNames);
 writeFileSync(join(root, 'src', 'events.imported.mjs'), body);
 console.log(summary.join('\n'));
 if (waiting.size) {

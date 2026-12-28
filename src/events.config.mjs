@@ -14,7 +14,7 @@
 import { classifyEvent } from './event-kinds.mjs';
 import { commonWorshipSundayNames, mergeParishExtras } from './church-year.mjs';
 
-import { IMPORTED_EVENTS, DAY_NAMES as IMPORTED_DAY_NAMES } from './events.imported.mjs';
+import { IMPORT_META, IMPORTED_EVENTS, DAY_NAMES as IMPORTED_DAY_NAMES } from './events.imported.mjs';
 
 // Dated entries that are not on the Google Calendar (rare). Same shape as the imported ones:
 // { date: 'YYYY-MM-DD', time: 'HH:MM', title, location }. Optional `kind` / `special` set the
@@ -24,11 +24,13 @@ export const MANUAL_EVENTS = [];
 // The church year's name for a Sunday ("Second Sunday of Advent"), shown beside the date on the
 // calendar page. The Common Worship name is worked out from the date (src/church-year.mjs), so
 // every Sunday has one; the parish's own all-day entries only add local extras such as
-// "Creation Sunday" or "Harvest Festival". Ends at the close of 2027.
-export const CHURCH_YEAR_DAY_NAMES = mergeParishExtras(
-  commonWorshipSundayNames('2026-09-01', '2027-12-31'),
-  IMPORTED_DAY_NAMES,
-);
+// "Creation Sunday" or "Harvest Festival". Runs from the start of the imported range to the
+// end of the year it reaches, so it moves forward with each import.
+export function churchYearDayNames({ from, until }, parishNames) {
+  return mergeParishExtras(commonWorshipSundayNames(from, `${until.slice(0, 4)}-12-31`), parishNames);
+}
+
+export const CHURCH_YEAR_DAY_NAMES = churchYearDayNames(IMPORT_META, IMPORTED_DAY_NAMES);
 
 export const ONE_OFF_EVENTS = [...IMPORTED_EVENTS, ...MANUAL_EVENTS];
 

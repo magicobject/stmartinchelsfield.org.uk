@@ -8,8 +8,9 @@ const LIST_START = '<div class="wrap" style="max-width:74ch;">';
 
 const keyOf = (event) => JSON.stringify([event.date, event.time, event.title, event.location]);
 
-export function countChanges(previousEvents, nextEvents) {
-  const before = new Set(previousEvents.map(keyOf));
+// `from` is where the new import's range starts: past events that rolled out of it were not removed.
+export function countChanges(previousEvents, nextEvents, from = '') {
+  const before = new Set(previousEvents.filter((event) => event.date >= from).map(keyOf));
   const after = new Set(nextEvents.map(keyOf));
   return {
     added: [...after].filter((key) => !before.has(key)).length,

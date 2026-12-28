@@ -6,7 +6,7 @@
 // placeFor() (a substring match on "martin", not a five-church lookup).
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { placeFor, expandEvents, formatTime12h, formatEventDate } from '../src/events.config.mjs';
+import { churchYearDayNames, placeFor, expandEvents, formatTime12h, formatEventDate } from '../src/events.config.mjs';
 
 describe('placeFor', () => {
   test('a location naming the church gets its full postal address', () => {
@@ -39,6 +39,14 @@ describe('placeFor', () => {
     // which itself contains "martin" — must not recurse into the address branch.
     assert.deepEqual(placeFor(''), { '@type': 'Place', name: 'St Martin of Tours, Chelsfield' });
     assert.deepEqual(placeFor(undefined), { '@type': 'Place', name: 'St Martin of Tours, Chelsfield' });
+  });
+});
+
+describe('church year names follow the imported range', () => {
+  test('every Sunday from the start of the range to the end of its last year is named', () => {
+    const names = churchYearDayNames({ from: '2027-03-01', until: '2028-02-29' }, {});
+    assert.equal(Object.keys(names)[0], '2027-03-07');
+    assert.equal(Object.keys(names).at(-1), '2028-12-31');
   });
 });
 

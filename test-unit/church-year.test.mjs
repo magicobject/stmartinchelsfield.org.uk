@@ -72,6 +72,13 @@ describe('every Sunday in the published range gets exactly one name', () => {
   });
 });
 
+describe('later years', () => {
+  test('every Sunday to 2050 can be named, so a rolling import never runs out', () => {
+    const names = commonWorshipSundayNames('2026-09-01', '2050-12-31');
+    assert.ok(Object.values(names).every((name) => name && !name.includes('undefined')));
+  });
+});
+
 describe('parish extras', () => {
   const computed = { '2026-09-06': 'Fourteenth Sunday after Trinity', '2026-10-04': 'Eighteenth Sunday after Trinity', '2026-11-08': 'Third Sunday before Advent (Remembrance Sunday)', '2026-11-29': 'Advent Sunday' };
   test('a bracketed theme and Harvest Festival are added; other parish wording is ignored', () => {
