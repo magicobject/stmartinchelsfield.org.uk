@@ -5,7 +5,7 @@
 // To add something that is not on the Google Calendar, use MANUAL_EVENTS in
 // src/events.config.mjs. To change what the calendar says, change the Google Calendar and
 // run the import again.
-export const IMPORT_META = { importedAt: '2026-12-10', from: '2026-09-01', until: '2027-06-30' };
+export const IMPORT_META = { importedAt: '2026-12-28', from: '2026-09-01', until: '2027-06-30' };
 
 export const IMPORTED_EVENTS = [
   { date: "2026-09-02", time: "09:30", title: "Holy Communion (BCP)", location: "St Martin of Tours", weekly: true },
@@ -137,11 +137,11 @@ export const IMPORTED_EVENTS = [
   { date: "2026-12-23", time: "09:30", title: "Holy Communion (BCP)", location: "St Martin of Tours", weekly: true },
   { date: "2026-12-24", time: "16:00", title: "Christingle Service", location: "St Martin of Tours" },
   { date: "2026-12-24", time: "23:30", title: "Midnight Mass", location: "St Martin of Tours" },
+  { date: "2026-12-25", time: "00:00", title: "Midnight Mass", location: "St Martin of Tours" },
   { date: "2026-12-25", time: "10:00", title: "Christmas Holy Communion", location: "St Martin of Tours" },
   { date: "2026-12-27", time: "10:00", title: "Benefice Holy Communion", location: "All Souls, Pratts Bottom" },
   { date: "2026-12-27", time: "11:00", title: "Well Hill: Holy Communion", location: "Well Hill Mission" },
   { date: "2026-12-27", time: "18:30", title: "Choral Evensong", location: "St Martin of Tours" },
-  { date: "2026-12-27", time: "23:30", title: "Midnight Mass", location: "St Martin of Tours" },
   { date: "2026-12-28", time: "19:45", title: "Bell Ringing Practice", location: "St Martin of Tours", weekly: true },
   { date: "2026-12-30", time: "09:30", title: "Holy Communion (BCP)", location: "St Martin of Tours", weekly: true },
   { date: "2026-12-31", time: "10:00", title: "Local History Group", location: "Chelsfield Village Hall" },
