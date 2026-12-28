@@ -31,7 +31,8 @@ const read = (path) => readFileSync(join(root, path), 'utf8');
 // pages.config.mjs (changelog, 404, help guide) are kept out of search.
 const SITE_URL = 'https://www.stmartinchelsfield.org.uk';
 const DEFAULT_OG_IMAGE = '/img/og-default.svg';
-const todayStr = new Date().toISOString().slice(0, 10);
+// BUILD_DATE lets the merge gate rebuild an import pull request as of the day it was made.
+const todayStr = process.env.BUILD_DATE || new Date().toISOString().slice(0, 10);
 
 function escapeHtml(s) {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');

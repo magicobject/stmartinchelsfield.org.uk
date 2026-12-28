@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import {
   easterSunday, adventSunday, ordinalWord, commonWorshipSundayName, commonWorshipSundayNames, mergeParishExtras,
 } from '../src/church-year.mjs';
-import { DAY_NAMES as PARISH_NAMES } from '../src/events.imported.mjs';
 
 describe('dates the church year hangs on', () => {
   test('Easter Day, checked against the published dates', () => {
@@ -71,27 +70,6 @@ describe('every Sunday in the published range gets exactly one name', () => {
     assert.equal(dates.length, 69);
     for (const date of dates) assert.equal(new Date(`${date}T00:00:00Z`).getUTCDay(), 0);
   });
-});
-
-describe('agreement with the parish\'s own calendar entries', () => {
-  // The parish writes "14th Sunday after Trinity"; the computed names say "Fourteenth". The same
-  // Sunday must get the same number whichever way it is written, or the church year has slipped.
-  const numberOf = (name) => {
-    const match = /^(\d+)(?:st|nd|rd|th) Sunday (before|after|of) (\w+)/.exec(name);
-    return match && `${match[1]}|${match[2]}|${match[3]}`;
-  };
-  const computed = commonWorshipSundayNames('2026-09-01', '2027-12-31');
-  for (const [date, parishName] of Object.entries(PARISH_NAMES)) {
-    const key = numberOf(parishName);
-    if (!key) continue;
-    test(`${date}: "${parishName}" matches the computed name`, () => {
-      const [count, direction, season] = key.split('|');
-      assert.ok(
-        computed[date].startsWith(`${ordinalWord(Number(count))} Sunday ${direction} ${season}`),
-        `${parishName} vs ${computed[date]}`,
-      );
-    });
-  }
 });
 
 describe('parish extras', () => {

@@ -135,3 +135,15 @@ test('a Sunday after the parish calendar\'s own names also shows its Common Wors
   await page.locator('.cal-day[data-date="2027-03-28"]').click();
   await expect(page.locator('.cal-agenda-dayname')).toHaveText('Easter Day');
 });
+
+test('a long place name does not push the agenda off a 320px screen', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/calendar.html');
+  const date = await page.evaluate(() => (window as unknown as { CALENDAR_EVENTS: { date: string; location: string }[] })
+    .CALENDAR_EVENTS.find((e) => e.location === 'All Souls, Pratts Bottom')!.date);
+  const [year, month] = date.split('-').map(Number);
+  await gotoMonth(page, `${MONTH_NAMES[month - 1]} ${year}`);
+  await page.locator(`.cal-day[data-date="${date}"]`).click();
+  await expect(page.locator('.cal-agenda-location').first()).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+});
