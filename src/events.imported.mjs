@@ -5,7 +5,7 @@
 // To add something that is not on the Google Calendar, use MANUAL_EVENTS in
 // src/events.config.mjs. To change what the calendar says, change the Google Calendar and
 // run the import again.
-export const IMPORT_META = { importedAt: '2026-12-28', from: '2026-09-01', until: '2027-06-30' };
+export const IMPORT_META = { importedAt: '2026-12-29', from: '2026-09-01', until: '2027-06-30' };
 
 export const IMPORTED_EVENTS = [
   { date: "2026-09-02", time: "09:30", title: "Holy Communion (BCP)", location: "St Martin of Tours", weekly: true },
@@ -344,4 +344,5 @@ export const DAY_NAMES = {
   "2026-12-13": "3rd Sunday of Advent",
   "2026-12-20": "4th Sunday of Advent",
   "2026-12-27": "1st Sunday of Christmas",
+  "2027-01-03": "2nd Sunday of Christmas",
 };
