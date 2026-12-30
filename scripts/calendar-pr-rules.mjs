@@ -3,7 +3,7 @@
 // fail closed: anything unexpected means "no". Pure functions; the git and build work is in
 // scripts/check-calendar-pr.mjs, and the tests are test-unit/calendar-pr-rules.test.mjs.
 import { renderImportedModule } from './render-imported-events.mjs';
-import { nextBuildNumber } from './calendar-changelog.mjs';
+import { countChanges, nextBuildNumber, withCalendarEntry } from './calendar-changelog.mjs';
 import { PRIVATE_TITLE_PLACES, ROOM_BOOKED_TITLE, eventIdentity, firstPrivateEntryDate, isPrivateEntry, publicEvents } from '../src/private-entries.mjs';
 import { SOURCE_RULES, ALLOWED_TITLES, CANONICAL_TITLES, TITLE_PREFIXES, DENY_TITLE, BLOCKED_TEXT, importRange } from '../src/calendar-import.config.mjs';
 
@@ -16,6 +16,7 @@ export const BUILD_NUMBER_FILE = 'build-number.json';
 export const LARGEST_UPCOMING_DROP = 0.25;
 // Likewise one that gains an implausible number (the largest honest one so far added 25), in
 // the months already covered, or per month the range has newly reached (about 35 so far).
+// Room bookings are counted separately, with the same limits.
 export const MOST_EVENTS_ADDED = 100;
 
 const APPROVED_TITLES = new Set([...ALLOWED_TITLES, ...CANONICAL_TITLES.map((entry) => entry.title)]);
@@ -129,13 +130,28 @@ export function dropProblem(previous, next, today) {
 
 const monthNumber = (date) => Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7));
 
+// Room bookings are counted apart from everything else, each with its own allowance: a busy room must
+// not hold an import, and cancelled bookings must not make room for a flood of services. Entries the
+// new import leaves out only because of their age are not a loss that offsets a gain, either.
 export function growthProblem(previous, next) {
-  const covered = (events) => events.filter((event) => event.date >= next.meta.from && event.date <= previous.meta.until).length;
+  const isBooking = (event) => event.title === ROOM_BOOKED_TITLE;
+  return growthIn('events', (event) => !isBooking(event), previous, next) ?? growthIn('room bookings', isBooking, previous, next);
+}
+
+function growthIn(name, isCounted, previous, next) {
+  const firstPrivateDate = firstPrivateEntryDate(next.meta.importedAt);
+  const stillShown = (event) => event.date >= next.meta.from && !(isPrivateEntry(event) && event.date < firstPrivateDate);
+  const covered = (events) => events.filter((event) => isCounted(event) && stillShown(event) && event.date <= previous.meta.until).length;
   const gained = covered(next.events) - covered(previous.events);
-  if (gained > MOST_EVENTS_ADDED) return `${gained} more events than before`;
-  const beyond = next.events.filter((event) => event.date > previous.meta.until).length;
+  if (gained > MOST_EVENTS_ADDED) return `${gained} more ${name} than before`;
+  const beyond = next.events.filter((event) => isCounted(event) && event.date > previous.meta.until).length;
   const newMonths = monthNumber(next.meta.until) - monthNumber(previous.meta.until);
-  return beyond > MOST_EVENTS_ADDED * newMonths ? `${beyond} events in the newly covered months` : null;
+  return beyond > MOST_EVENTS_ADDED * newMonths ? `${beyond} ${name} in the newly covered months` : null;
+}
+
+// The day the build is stamped with comes from the commit, so it must be a recent one.
+function commitDateProblem(committedDate, today) {
+  return Math.abs(Date.parse(today) - Date.parse(committedDate)) <= 7 * 86_400_000 ? null : 'the import is more than a week old';
 }
 
 // The import's own date decides which private entries are too old to show, so it must be the day the
@@ -154,4 +170,22 @@ export function firstBookingsProblem(previousEvents, nextEvents) {
 export function buildNumberProblem(text, previous, committedDate) {
   const expected = nextBuildNumber(previous, committedDate.replaceAll('-', '.'));
   return text === `${JSON.stringify(expected, null, 2)}\n` ? null : 'the build number is not the next one for that day';
+}
+
+// Everything wrong with an import, as reasons safe to print; none means it may be merged. The gate
+// script only gathers what this needs, so a check left out of the list fails a unit test.
+export function importProblems({ previous, next, previousBuild, previousChangelog, changelog, buildNumberText, committedDate, today }) {
+  const changes = countChanges(previous.events, next.events, next.meta.from);
+  const expectedChangelog = withCalendarEntry(previousChangelog, nextBuildNumber(previousBuild, committedDate.replaceAll('-', '.')), changes);
+  return [
+    commitDateProblem(committedDate, today),
+    ...dataProblems(next),
+    rangeProblem(previous.meta, next.meta, today),
+    dropProblem(previous, next, today),
+    growthProblem(previous, next),
+    firstBookingsProblem(previous.events, next.events),
+    importDateProblem(next.meta.importedAt, committedDate),
+    changelog === expectedChangelog ? null : 'the changelog is not the standard entry (use npm run changelog:calendar)',
+    buildNumberProblem(buildNumberText, previousBuild, committedDate),
+  ].filter(Boolean);
 }
