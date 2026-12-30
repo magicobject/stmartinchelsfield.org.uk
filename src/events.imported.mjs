@@ -5,7 +5,7 @@
 // To add something that is not on the Google Calendar, use MANUAL_EVENTS in
 // src/events.config.mjs. To change what the calendar says, change the Google Calendar and
 // run the import again.
-export const IMPORT_META = { importedAt: '2026-12-29', from: '2026-09-01', until: '2027-06-30' };
+export const IMPORT_META = { importedAt: '2026-12-30', from: '2026-09-01', until: '2027-06-30' };
 
 export const IMPORTED_EVENTS = [
   { date: "2026-09-02", time: "09:30", title: "Holy Communion (BCP)", location: "St Martin of Tours", weekly: true },
@@ -27,8 +27,8 @@ export const IMPORTED_EVENTS = [
   { date: "2026-09-16", time: "10:30", title: "Visiting Ringers", location: "St Martin of Tours" },
   { date: "2026-09-16", time: "14:30", title: "Chelsfield Community Cafe", location: "Chelsfield Village Hall" },
   { date: "2026-09-18", time: "20:00", title: "Choir Practice", location: "St Martin of Tours", weekly: true },
-  { date: "2026-09-19", time: "10:00", title: "Autumn Walk from St Martin's Church", location: "St Martin of Tours" },
   { date: "2026-09-19", time: "10:00", title: "Repair Cafe", location: "St Mary's" },
+  { date: "2026-09-19", time: "10:00", title: "Autumn Walk from St Martin's Church", location: "St Martin of Tours" },
   { date: "2026-09-20", time: "09:30", title: "Holy Communion", location: "St Martin of Tours" },
   { date: "2026-09-20", time: "17:00", title: "Bells Quarter Peal", location: "St Martin of Tours" },
   { date: "2026-09-20", time: "18:30", title: "Choral Evensong", location: "St Martin of Tours" },
@@ -144,7 +144,6 @@ export const IMPORTED_EVENTS = [
   { date: "2026-12-27", time: "18:30", title: "Choral Evensong", location: "St Martin of Tours" },
   { date: "2026-12-28", time: "19:45", title: "Bell Ringing Practice", location: "St Martin of Tours", weekly: true },
   { date: "2026-12-30", time: "09:30", title: "Holy Communion (BCP)", location: "St Martin of Tours", weekly: true },
-  { date: "2026-12-31", time: "10:00", title: "Local History Group", location: "Chelsfield Village Hall" },
   { date: "2027-01-02", time: "09:00", title: "Churchyard Working Party", location: "St Martin of Tours" },
   { date: "2027-01-03", time: "09:30", title: "Holy Communion", location: "St Martin of Tours" },
   { date: "2027-01-03", time: "18:30", title: "Choral Evensong", location: "St Martin of Tours" },
@@ -173,6 +172,7 @@ export const IMPORTED_EVENTS = [
   { date: "2027-01-27", time: "09:30", title: "Holy Communion (BCP)", location: "St Martin of Tours", weekly: true },
   { date: "2027-01-28", time: "10:00", title: "Local History Group", location: "Chelsfield Village Hall" },
   { date: "2027-01-29", time: "20:00", title: "Choir Practice", location: "St Martin of Tours", weekly: true },
+  { date: "2027-01-31", time: "18:30", title: "Choral Evensong", location: "St Martin of Tours" },
   { date: "2027-02-01", time: "19:45", title: "Bell Ringing Practice", location: "St Martin of Tours", weekly: true },
   { date: "2027-02-03", time: "09:30", title: "Holy Communion (BCP)", location: "St Martin of Tours", weekly: true },
   { date: "2027-02-03", time: "14:30", title: "Chelsfield Community Cafe", location: "Chelsfield Village Hall" },
@@ -345,4 +345,8 @@ export const DAY_NAMES = {
   "2026-12-20": "4th Sunday of Advent",
   "2026-12-27": "1st Sunday of Christmas",
   "2027-01-03": "2nd Sunday of Christmas",
+  "2027-02-10": "Ash Wednesday",
+  "2027-02-14": "1st Sunday of Lent",
+  "2027-02-21": "2nd Sunday of Lent",
+  "2027-02-28": "3rd Sunday of Lent",
 };
