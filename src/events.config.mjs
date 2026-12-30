@@ -12,6 +12,7 @@
 // Calendar. Before 6 Nov 2026 this file held a hand-scraped copy (September to
 // December 2026); it is in git history.
 import { classifyEvent } from './event-kinds.mjs';
+import { eventIdentity } from './private-entries.mjs';
 import { commonWorshipSundayNames, mergeParishExtras } from './church-year.mjs';
 import { addNamedDays, namedDays } from './named-days.mjs';
 
@@ -92,7 +93,7 @@ export function expandEvents() {
   const recurring = RECURRING_SERIES.flatMap(expandSeries);
   const seen = new Set();
   return [...ONE_OFF_EVENTS, ...recurring].filter((ev) => {
-    const key = `${ev.date}|${ev.time}|${ev.title}`;
+    const key = eventIdentity(ev);
     if (seen.has(key)) return false;
     seen.add(key);
     return true;

@@ -11,10 +11,12 @@
 // (ALLOWED_TITLES, or the tidy spelling of a CANONICAL_TITLES entry in the config). Anything
 // else, however harmless it looks, waits for a person to add it, because a block list can
 // never keep up with the ways a funeral can be written. (3) The block list (DENY_TITLE) and
-// a check for phone numbers, emails and web addresses still apply on top.
+// a check for phone numbers, emails and web addresses still apply on top. (4) A funeral or a room
+// booking may be shown, but only as a fixed title (privateEntryFor): nothing typed on it is copied.
 
 import ICAL from 'ical.js';
-import { SOURCE_RULES, DENY_TITLE, BLOCKED_TEXT, ALLOWED_TITLES, TITLE_PREFIXES, CANONICAL_TITLES, SUNDAY_NAME_RULES } from '../src/calendar-import.config.mjs';
+import { SOURCE_RULES, DENY_TITLE, BLOCKED_TEXT, ALLOWED_TITLES, TITLE_PREFIXES, CANONICAL_TITLES, SUNDAY_NAME_RULES, FUNERAL_ENTRY, BOOKING_OFF } from '../src/calendar-import.config.mjs';
+import { FUNERAL_TITLE, ROOM_BOOKED_TITLE, eventIdentity, isPrivateEntry } from '../src/private-entries.mjs';
 
 const APPROVED = new Set([...ALLOWED_TITLES, ...CANONICAL_TITLES.map((c) => c.title)]);
 
@@ -78,6 +80,7 @@ export function shouldPublish(sourceName, { title, description, status }) {
   if (!rule) return { publish: false, reason: 'unknown calendar' };
   const text = normaliseText(title);
   if (/^cancelled/i.test(text) || String(status || '').toUpperCase() === 'CANCELLED') return { publish: false, reason: 'cancelled' };
+  if (rule.showBookings && BOOKING_OFF.test(text)) return { publish: false, reason: 'cancelled' };
   if (rule.only && !rule.only.test(text)) return { publish: false, reason: "not on this calendar's list" };
   if (DENY_TITLE.test(text) || BLOCKED_TEXT.test(text)) return { publish: false, reason: 'private or internal' };
   // A memorial service with notes is one for a named person; the parish-wide one has none.
@@ -87,6 +90,34 @@ export function shouldPublish(sourceName, { title, description, status }) {
   // A private-hire calendar's held-back titles can carry hirers' names, so they are counted, never listed.
   if (!approved) return SOURCE_RULES[sourceName].exactTitlesOnly ? { publish: false, reason: 'not yet approved' } : { publish: false, reason: 'not yet approved', unlisted: tidy };
   return { publish: true };
+}
+
+// What an event that may not publish under its own title is shown as instead: { title, location }
+// built from fixed words only, or null to leave it out. Call it only for an event that is not cancelled.
+export function privateEntryFor(sourceName, { title, place, repeats }) {
+  const rule = SOURCE_RULES[sourceName];
+  if (rule?.showBookings) return { title: ROOM_BOOKED_TITLE, location: rule.location };
+  if (!rule?.funerals || repeats) return null;
+  const placeText = normaliseText(place);
+  if (placeText && !rule.ownPlace.test(placeText)) return null; // held somewhere else, so our church would be wrong
+  const wholeTitle = normaliseText(title).replace(rule.ownPrefix, '').replace(/[.\s]+$/, '');
+  return FUNERAL_ENTRY.test(wholeTitle) ? { title: FUNERAL_TITLE, location: rule.location } : null;
+}
+
+// Every calendar's events as one list in date order: the same event on two calendars once, and no
+// "Room booked" beside the public event it is the booking for.
+export function mergeCalendars(eventLists) {
+  const all = eventLists.flat();
+  const slot = (event) => `${event.date}|${event.time}|${event.location}`;
+  const publicSlots = new Set(all.filter((event) => !isPrivateEntry(event)).map(slot));
+  const seen = new Set();
+  return all.filter((event) => {
+    if (isPrivateEntry(event) && publicSlots.has(slot(event))) return false;
+    const key = eventIdentity(event);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  }).sort((a, b) => (a.date === b.date ? a.time.localeCompare(b.time) : a.date.localeCompare(b.date)));
 }
 
 // The canonical name of a church-year day from the parish's all-day shorthand, or null.
@@ -109,8 +140,9 @@ function registerTimezones(root) {
 
 // One calendar's feed -> dated, filtered, tidied events between `from` and `until`
 // (YYYY-MM-DD, both inclusive), a tally of what was left out and why, and the tidy titles
-// that were left out only because nobody has approved them yet.
-export function importFeed(sourceName, icsText, { from, until }) {
+// that were left out only because nobody has approved them yet. Private entries are included
+// (under fixed titles) from `privateFrom`; without it there are none.
+export function importFeed(sourceName, icsText, { from, until, privateFrom }) {
   const root = new ICAL.Component(ICAL.parse(icsText));
   registerTimezones(root);
 
@@ -135,20 +167,27 @@ export function importFeed(sourceName, icsText, { from, until }) {
   const unnamedSundays = new Set();
   const skip = (reason) => { left[reason] = (left[reason] || 0) + 1; };
 
-  const add = (parts, item, weekly) => {
+  const publish = (entry) => {
+    const key = eventIdentity(entry);
+    if (seen.has(key)) return;
+    seen.add(key);
+    events.push(entry);
+  };
+
+  const add = (parts, item, { weekly, repeats }) => {
     if (parts.date < from || parts.date > until) return;
     const verdict = shouldPublish(sourceName, { title: item.summary, description: item.description, status: item.component.getFirstPropertyValue('status') });
     if (!verdict.publish) {
+      const hidden = privateFrom && verdict.reason !== 'cancelled' && privateEntryFor(sourceName, { title: item.summary, place: item.location, repeats });
+      if (hidden && parts.date < privateFrom) return skip('private and past');
+      if (hidden) return publish({ date: parts.date, time: parts.time, ...hidden });
       if (verdict.unlisted) unlisted.add(verdict.unlisted);
       return skip(verdict.reason);
     }
     const { title, location } = tidyEvent(sourceName, item.summary);
-    const key = `${parts.date}|${parts.time}|${title}`;
-    if (seen.has(key)) return;
-    seen.add(key);
     const entry = { date: parts.date, time: parts.time, title, location };
     if (weekly) entry.weekly = true;
-    events.push(entry);
+    publish(entry);
   };
 
   const dayOf = (time) => `${time.year}-${pad(time.month)}-${pad(time.day)}`;
@@ -181,7 +220,7 @@ export function importFeed(sourceName, icsText, { from, until }) {
     const weekly = /FREQ=WEEKLY/.test(rrule);
     if (!event.isRecurring()) {
       const parts = toParts(event.startDate);
-      if (parts) add(parts, event, false);
+      if (parts) add(parts, event, { weekly: false, repeats: false });
       else addDayName(event.startDate, event);
       continue;
     }
@@ -194,7 +233,7 @@ export function importFeed(sourceName, icsText, { from, until }) {
       const parts = toParts(details.startDate);
       if (!parts) { addDayName(details.startDate, details.item); continue; }
       if (parts.date > until) break;
-      add(parts, details.item, weekly);
+      add(parts, details.item, { weekly, repeats: true });
     }
   }
 
