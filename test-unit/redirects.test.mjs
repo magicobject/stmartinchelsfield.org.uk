@@ -11,8 +11,8 @@ const rules = readFileSync(new URL('_redirects', publicUrl), 'utf8')
   .filter((line) => line && !line.startsWith('#'))
   .map((line) => line.split(' '));
 
-test('the old Contact page redirects permanently, with and without .html', () => {
-  for (const from of ['/contact', '/contact.html']) {
+test('the old Contact page redirects permanently, with or without .html or a trailing slash', () => {
+  for (const from of ['/contact', '/contact/', '/contact.html']) {
     assert.deepEqual(rules.find(([source]) => source === from), [from, '/people', '301']);
   }
 });
@@ -20,6 +20,7 @@ test('the old Contact page redirects permanently, with and without .html', () =>
 test('every redirect goes to a page that exists, from one that does not', () => {
   for (const [source, target] of rules) {
     assert.ok(existsSync(new URL(`.${target}.html`, publicUrl)), target);
-    assert.ok(!existsSync(new URL(`.${source.replace('.html', '')}.html`, publicUrl)), source);
+    const pagePath = source.replace('.html', '').replace(/\/$/, '');
+    assert.ok(!existsSync(new URL(`.${pagePath}.html`, publicUrl)), source);
   }
 });

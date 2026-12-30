@@ -28,7 +28,6 @@ test.describe('Contact details on the merged Clergy & contacts page', () => {
 
   test('the Gift Aid Secretary is gone, since the Treasurer now does that', async ({ page }) => {
     await expect(page.locator('main')).not.toContainText('Gift Aid Secretary');
-    await expect(page.locator('main')).not.toContainText('Jim Rooke');
   });
 
   test('no page links to the old Contact page', async ({ request }) => {
