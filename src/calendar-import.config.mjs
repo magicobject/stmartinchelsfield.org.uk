@@ -6,12 +6,12 @@
 // (they hold names, phone numbers and email addresses) and never anything on the deny list.
 // Agreed with Greg, 6 Nov 2026: the Parish Room calendar is left out, and so was the Crosby Room
 // one until Greg asked for it on 30 Nov 2026 (only a whole title that is on the approved list publishes
-// there; any other booking says "Room booked"). The Toddler Group is left out too: its
+// there as a public event). The Toddler Group is left out too: its
 // calendar entry repeats every Tuesday with no school holidays, so it would show sessions that
 // do not run; the Groups page describes it instead. Weddings, baptisms and memorial services for a
 // named person are never published. Since 30 Dec 2026 (Greg, at the parish's request) a funeral and a
-// Brass Crosby Room booking are shown, but only as the fixed words "Funeral" and "Room booked"
-// (src/private-entries.mjs). Every import comes as a pull request, checked by the merge gate.
+// Brass Crosby Room booking are shown: a funeral only as "Funeral", a booking by its title as typed
+// if that is no more than a name (scripts/room-booking-title.mjs), otherwise as "Room booked". Every import comes as a pull request, checked by the merge gate.
 //
 // THE CALENDAR IDS are not in this repository (it is public, and these calendars hold
 // private bookings). They live in `.calendar-sources.local.json`, which git ignores; see
@@ -50,7 +50,7 @@ export const SOURCE_RULES = {
   // `exactTitlesOnly`: this calendar holds private hires, so a title publishes only if the whole title
   // (any case) is on ALLOWED_TITLES. The looser CANONICAL_TITLES patterns are NOT applied here: they
   // match anywhere in a title, so "Piano lessons - Jane Doe" would have become a public event.
-  // `showBookings`: every other timed entry is shown as "Room booked", whatever its title says.
+  // `showBookings`: every other timed entry is shown as a room booking (scripts/room-booking-title.mjs).
   'Crosby Room': { location: 'Brass Crosby Room', idOptional: true, exactTitlesOnly: true, showBookings: true },
 };
 

@@ -5,9 +5,10 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { importFeed, shouldPublish, normaliseText } from '../scripts/calendar-import.mjs';
-import { IMPORTED_EVENTS } from '../src/events.imported.mjs';
+import { IMPORT_META, IMPORTED_EVENTS } from '../src/events.imported.mjs';
 import { ALLOWED_TITLES, CANONICAL_TITLES, BLOCKED_TEXT } from '../src/calendar-import.config.mjs';
-import { PRIVATE_TITLE_PLACES } from '../src/private-entries.mjs';
+import { publicEvents } from '../src/private-entries.mjs';
+import { dataProblems } from '../scripts/calendar-pr-rules.mjs';
 import { jsonForScript } from '../scripts/json-for-script.mjs';
 
 const feed = (...events) => ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//test//EN', ...events.flat(), 'END:VCALENDAR'].join('\r\n');
@@ -68,8 +69,12 @@ describe('the approved list is the main protection', () => {
 describe('what is in the published calendar data', () => {
   const approved = new Set([...ALLOWED_TITLES, ...CANONICAL_TITLES.map((c) => c.title)]);
 
-  test('every imported title is on the approved list, or a fixed title at its own place', () => {
-    for (const ev of IMPORTED_EVENTS) assert.ok(approved.has(ev.title) || PRIVATE_TITLE_PLACES.get(ev.title)?.includes(ev.location), `${ev.date} ${ev.title}`);
+  test('every imported public title is on the approved list', () => {
+    for (const ev of publicEvents(IMPORTED_EVENTS)) assert.ok(approved.has(ev.title), `${ev.date} ${ev.title}`);
+  });
+
+  test('every funeral and room booking passes the merge gate\'s own rules', () => {
+    assert.deepEqual(dataProblems({ meta: IMPORT_META, events: IMPORTED_EVENTS, dayNames: {} }), []);
   });
 
   test('no imported title or place looks like a phone number, email or web address', () => {
@@ -79,9 +84,9 @@ describe('what is in the published calendar data', () => {
     }
   });
 
-  test('only the four expected fields are present', () => {
+  test('only the expected fields are present', () => {
     for (const ev of IMPORTED_EVENTS) {
-      assert.deepEqual(Object.keys(ev).filter((k) => !['date', 'time', 'title', 'location', 'weekly'].includes(k)), [], ev.title);
+      assert.deepEqual(Object.keys(ev).filter((k) => !['date', 'time', 'title', 'location', 'weekly', 'roomBooking'].includes(k)), [], ev.title);
     }
   });
 });
@@ -108,7 +113,8 @@ describe('jsonForScript', () => {
 });
 
 // Crosby Room is a calendar of private hires: only a whole title that is on the approved list may
-// publish there, never a title that merely contains a public event's words (security review, PR 57).
+// publish there as a public event, never one that merely contains a public event's words (security
+// review, PR 57). Any other shows only as a room booking: see private-entries.test.mjs.
 import { importFeed as importCrosbyFeed } from '../scripts/calendar-import.mjs';
 import { DAY_NAMES } from '../src/events.imported.mjs';
 import { BLOCKED_TEXT as BLOCKED } from '../src/calendar-import.config.mjs';

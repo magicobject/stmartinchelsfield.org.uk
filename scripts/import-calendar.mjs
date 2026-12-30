@@ -6,9 +6,11 @@
 //   npm run import:calendar                      (the rolling range for today, see importRange)
 //   npm run import:calendar -- --from=2026-09-01 --until=2027-06-30
 //   npm run import:calendar -- --show-held-back  (also lists the titles waiting for approval)
+//   npm run import:calendar -- --first-bookings  (lets in the first Crosby Room bookings)
 //
 // Held-back titles can carry a name, so they are only counted unless you ask. Never use
-// --show-held-back where the output is kept or shared, and never in the daily routine.
+// --show-held-back where the output is kept or shared, and never in the daily routine. Nor
+// --first-bookings: it is for a person, who reads the titles before the branch is pushed.
 //
 // The calendar IDs come from .calendar-sources.local.json (git-ignored; see the .example
 // file). Set CALENDAR_SOURCES_FILE to read them from somewhere else.
@@ -16,9 +18,9 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { importFeed, mergeCalendars } from './calendar-import.mjs';
-import { checkedImportedModule } from './calendar-pr-rules.mjs';
-import { firstPrivateEntryDate } from '../src/private-entries.mjs';
+import { importFeed, mergeCalendars, withoutFirstBookings } from './calendar-import.mjs';
+import { checkedImportedModule, parseImportedModule } from './calendar-pr-rules.mjs';
+import { ROOM_BOOKED_TITLE, firstPrivateEntryDate, isRoomBooking } from '../src/private-entries.mjs';
 import { importRange, SOURCE_RULES } from '../src/calendar-import.config.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -57,6 +59,11 @@ for (const name of Object.keys(SOURCE_RULES)) {
   if (!id) throw new Error(`${sourcesFile} has no ID for "${name}"`);
   const url = `https://calendar.google.com/calendar/ical/${encodeURIComponent(id)}/public/basic.ics`;
   const res = await fetch(url);
+  // Only when it is no longer shared: after a passing fault at Google, stop and try again another day.
+  if ([403, 404].includes(res.status) && SOURCE_RULES[name].idOptional) {
+    summary.push(`WARNING ${name}: Google returned ${res.status}, so it was NOT imported (is the calendar still public?)`);
+    continue;
+  }
   if (!res.ok) throw new Error(`${name}: Google returned ${res.status} (is the calendar still public?)`);
   const feedText = await res.text();
   let imported;
@@ -71,13 +78,21 @@ for (const name of Object.keys(SOURCE_RULES)) {
   Object.assign(dayNames, names);
   unnamed.forEach((t) => unnamedSundays.add(t));
   calendars.push(events);
-  summary.push(`${name}: ${events.length} events kept; left out ${Object.entries(left).map(([why, n]) => `${n} ${why}`).join(', ') || 'none'}`);
+  const bookings = events.filter(isRoomBooking);
+  const unnamedCount = bookings.filter((event) => event.title === ROOM_BOOKED_TITLE).length;
+  summary.push(`${name}: ${events.length} events kept; left out ${Object.entries(left).map(([why, n]) => `${n} ${why}`).join(', ') || 'none'}${bookings.length ? `; bookings: ${bookings.length - unnamedCount} by name, ${unnamedCount} as "${ROOM_BOOKED_TITLE}"` : ''}`);
 }
-const all = mergeCalendars(calendars);
+const dataFile = join(root, 'src', 'events.imported.mjs');
+const merged = mergeCalendars(calendars);
+const previousEvents = parseImportedModule(readFileSync(dataFile, 'utf8')).events;
+const all = 'first-bookings' in args ? merged : withoutFirstBookings(merged, previousEvents);
+if (all.length < merged.length) {
+  summary.push(`WARNING Crosby Room: ${merged.length - all.length} bookings left out, because the site shows none yet. A person must read the first ones: run this by hand with --first-bookings, and check src/events.imported.mjs before pushing it.`);
+}
 
 // Checked by the gate's own rules before anything is written: a pushed branch is public at once.
 const body = checkedImportedModule({ importedAt, from, until }, all, dayNames);
-writeFileSync(join(root, 'src', 'events.imported.mjs'), body);
+writeFileSync(dataFile, body);
 console.log(summary.join('\n'));
 if (waiting.size) {
   console.log(`\n${waiting.size} titles held back because nobody has approved them yet. To read them, run again on your own computer with --show-held-back, then add each genuinely public one to ALLOWED_TITLES in src/calendar-import.config.mjs.`);

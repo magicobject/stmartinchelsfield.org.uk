@@ -2,7 +2,7 @@ import { test, expect } from './support/fixtures';
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 
-// Funerals and room bookings show on the calendar under fixed titles, and nowhere else.
+// Funerals (as just "Funeral") and room bookings show on the calendar, and nowhere else.
 // The entries are made up, in the current month, so the calendar opens on them.
 const isoDate = (date: Date) => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
 const now = new Date();
@@ -40,9 +40,28 @@ test('a day with many bookings shows two and counts the rest', async ({ page }) 
   await expect(page.locator(`.cal-day[data-date="${midMonth}"] .cal-chip`)).toHaveText(['8am Room booked', '9am Room booked', '+12 more']);
 });
 
+test('a named room booking shows its name, time and place', async ({ page }) => {
+  await serveEvents(page, [{ ...booking(midMonth, '10:30'), title: 'Zebedee Quux', roomBooking: true }]);
+  await page.goto('/calendar.html');
+  const box = page.locator(`.cal-day[data-date="${midMonth}"]`);
+  await expect(box.locator('.cal-chip')).toHaveText(['10:30am Zebedee Quux']);
+  await box.click();
+  await expect(page.locator('.cal-agenda-title')).toHaveText(['Zebedee Quux']);
+  await expect(page.locator('.cal-agenda-location')).toHaveText(['Brass Crosby Room']);
+});
+
+test('people are told that a booking’s name and time are public, and how to keep it off', async ({ page }) => {
+  await page.goto('/room-hire.html');
+  await expect(page.locator('main')).toContainText('name of your booking and its start time');
+  await expect(page.locator('main')).toContainText('only “Room booked”');
+  await page.goto('/privacy-policy.html');
+  await expect(page.locator('main')).toContainText('name of the booking and its start time');
+  await expect(page.locator('main')).toContainText('only “Room booked”');
+});
+
 test('the homepage never offers a funeral or a room booking as what is on next', async ({ page }) => {
-  await serveEvents(page, [booking(tomorrow, '09:00'), funeral(tomorrow, '11:00')]);
+  await serveEvents(page, [booking(tomorrow, '09:00'), { ...booking(tomorrow, '10:00'), title: 'Zebedee Quux' }, funeral(tomorrow, '11:00')]);
   await page.goto('/');
   await expect(page.locator('[data-whats-next]')).toBeVisible();
-  await expect(page.locator('main')).not.toContainText(/Room booked|Funeral/);
+  await expect(page.locator('main')).not.toContainText(/Room booked|Zebedee|Funeral/);
 });

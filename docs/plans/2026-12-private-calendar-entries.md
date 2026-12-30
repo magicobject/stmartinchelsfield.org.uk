@@ -1,7 +1,10 @@
-# Showing private calendar entries without names
+# Showing private calendar entries
 
 Point 8 of `2026-12-parish-updates.md`. Steve McCann asked for the calendar to show everything, including room
 bookings and funerals. Greg agreed on 30 Dec 2026 to show them as "Funeral" or "Room booked", with no names.
+**Later that day Greg asked for room bookings to show their title: see "Room bookings by name" at the end, which replaces
+what this says about them.** Funerals are unchanged.
+
 `security-architect` reviewed the design the same day (pass with conditions M1 to M8, all included below).
 
 ## What a visitor sees
@@ -68,3 +71,36 @@ Google shares publicly. **Do not ask the parish to make it public with its detai
 to anyone with the ID. Share it as "See only free/busy (hide details)", and check with a dummy entry that it arrives as
 "Busy". Approved public titles on that calendar would then show as "Room booked" too. If it is already public with details,
 tell the parish.
+
+## Room bookings by name (30 Dec 2026)
+
+Greg asked for each Crosby Room booking to show "the event name, and times with no other details", and accepted that a title
+may hold a hirer's name. `security-architect` reviewed the design (pass with conditions C1 to C8).
+
+**What shows:** the title as typed, without "Crosby Room:" at the start, plus the start time and the room. Notes, organisers,
+end times and the location field are still never copied.
+
+**What still says "Room booked"** (`roomBookingTitle`, C1 and C2): a title with contact details, money, keys or alarm codes, a
+death, a family occasion, health or welfare, the word "private", unusual characters, or over 60 characters. The only numbers
+shown are a year or a time, because any other could be a child's age, a door code or a house number. Family occasions are there mainly so that strangers cannot see where a named child will be. A false match
+costs nothing, so the rules are strict.
+
+**How it is kept safe:**
+- The importer and the merge gate use the same function, and the gate refuses any title it would have changed (C1).
+- Every booking carries `roomBooking: true`. Without the mark an entry is treated as public, and the gate refuses it unless its
+  title is approved (C3). So a hire typed "Choir Practice" can never be promoted as a public event (C4).
+- The tests that read the live data file apply the gate's own rules to it, so a named booking cannot jam the imports (C5).
+- Output only counts bookings, never lists them (C6). If the room calendar is
+  no longer shared, the rest still imports; after any other fault the import stops and tries again the next day.
+- The room hire page and privacy policy say what is shown and how to ask for "Room booked" (C7).
+- The first import with bookings is read by a person before its branch is pushed (C8). Until the site shows some, the importer
+  leaves bookings out unless a person runs it with `--first-bookings`. The same applies if they ever disappear completely.
+
+**Accepted by Greg:** hirers' names may show. **To know:**
+- A published name stays in GitHub's public history after it leaves the calendar, so a request to erase it cannot be fully met.
+- The site says who will be in the room and when, up to six months ahead.
+- The rules catch patterns, not meaning. Whoever types the bookings should treat the title as public.
+- **Names arrive only while Google shares that calendar with its details**, which also exposes notes and contact details to
+  anyone with its ID. The parish has been asked to change it to free/busy, and this must not delay that. Every booking then
+  arrives as "Busy" and shows as "Room booked". To keep names after that, make the calendar non-public and read Google's secret
+  iCal address, kept like a password: a small change that needs its own design review first.

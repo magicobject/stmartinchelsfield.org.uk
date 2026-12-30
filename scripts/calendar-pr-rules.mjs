@@ -4,7 +4,8 @@
 // scripts/check-calendar-pr.mjs, and the tests are test-unit/calendar-pr-rules.test.mjs.
 import { renderImportedModule } from './render-imported-events.mjs';
 import { countChanges, nextBuildNumber, withCalendarEntry } from './calendar-changelog.mjs';
-import { PRIVATE_TITLE_PLACES, ROOM_BOOKED_TITLE, eventIdentity, firstPrivateEntryDate, isPrivateEntry, publicEvents } from '../src/private-entries.mjs';
+import { roomBookingTitle } from './room-booking-title.mjs';
+import { FUNERAL_PLACES, ROOM_BOOKING_PLACE, eventIdentity, firstPrivateEntryDate, isPrivateEntry, isRoomBooking, publicEvents } from '../src/private-entries.mjs';
 import { SOURCE_RULES, ALLOWED_TITLES, CANONICAL_TITLES, TITLE_PREFIXES, DENY_TITLE, BLOCKED_TEXT, importRange } from '../src/calendar-import.config.mjs';
 
 export const DATA_FILE = 'src/events.imported.mjs';
@@ -41,13 +42,14 @@ export function parseImportedModule(text) {
   const meta = /^export const IMPORT_META = \{ importedAt: '(\d{4}-\d{2}-\d{2})', from: '(\d{4}-\d{2}-\d{2})', until: '(\d{4}-\d{2}-\d{2})' \};$/m.exec(text);
   if (!meta) throw new Error('the import details line is not in the generated form');
   const json = '("(?:[^"\\\\\\n]|\\\\.)*")';
-  const eventLine = new RegExp(`^  \\{ date: ${json}, time: ${json}, title: ${json}, location: ${json}(, weekly: true)? \\},$`, 'gm');
+  const eventLine = new RegExp(`^  \\{ date: ${json}, time: ${json}, title: ${json}, location: ${json}(, weekly: true)?(, roomBooking: true)? \\},$`, 'gm');
   const events = [...text.matchAll(eventLine)].map((match) => ({
     date: JSON.parse(match[1]),
     time: JSON.parse(match[2]),
     title: JSON.parse(match[3]),
     location: JSON.parse(match[4]),
     weekly: Boolean(match[5]),
+    ...(match[6] ? { roomBooking: true } : {}),
   }));
   const dayLine = new RegExp(`^  ${json}: ${json},$`, 'gm');
   const dayNames = Object.fromEntries([...text.matchAll(dayLine)].map((match) => [JSON.parse(match[1]), JSON.parse(match[2])]));
@@ -62,11 +64,14 @@ export function parseImportedModule(text) {
 const isRealDate = (date) => DATE.test(date) && !Number.isNaN(Date.parse(`${date}T00:00:00Z`)) && new Date(`${date}T00:00:00Z`).toISOString().startsWith(date);
 const isRealTime = (time) => /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time);
 
-// A private entry must be exactly a fixed title at one of its places, never linked to others by
-// the weekly flag, and not left over from before the month of the import.
+// A private entry must be at one of its places, never linked to others by the weekly flag, and not
+// left over from before the month of the import. A booking's title must be one the importer would
+// have written, so an edit by hand cannot publish more than an import can.
 function privateEntryProblems(event, meta) {
   const problems = [];
-  if (!PRIVATE_TITLE_PLACES.get(event.title).includes(event.location)) problems.push('a private entry at a place it is not shown for');
+  const places = isRoomBooking(event) ? [ROOM_BOOKING_PLACE] : FUNERAL_PLACES;
+  if (!places.includes(event.location)) problems.push('a private entry at a place it is not shown for');
+  if (isRoomBooking(event) && roomBookingTitle(event.title) !== event.title) problems.push('a room booking title that should be "Room booked"');
   if (event.weekly) problems.push('a private entry marked as weekly');
   if (event.date < firstPrivateEntryDate(meta.importedAt)) problems.push('a private entry from a past month');
   return problems;
@@ -134,8 +139,7 @@ const monthNumber = (date) => Number(date.slice(0, 4)) * 12 + Number(date.slice(
 // not hold an import, and cancelled bookings must not make room for a flood of services. Entries the
 // new import leaves out only because of their age are not a loss that offsets a gain, either.
 export function growthProblem(previous, next) {
-  const isBooking = (event) => event.title === ROOM_BOOKED_TITLE;
-  return growthIn('events', (event) => !isBooking(event), previous, next) ?? growthIn('room bookings', isBooking, previous, next);
+  return growthIn('events', (event) => !isRoomBooking(event), previous, next) ?? growthIn('room bookings', isRoomBooking, previous, next);
 }
 
 function growthIn(name, isCounted, previous, next) {
@@ -162,7 +166,7 @@ export function importDateProblem(importedAt, committedDate) {
 
 // The first import that shows room bookings is held, so a person checks it is the right calendar.
 export function firstBookingsProblem(previousEvents, nextEvents) {
-  const hasBookings = (events) => events.some((event) => event.title === ROOM_BOOKED_TITLE);
+  const hasBookings = (events) => events.some(isRoomBooking);
   return !hasBookings(previousEvents) && hasBookings(nextEvents) ? 'it is the first to show room bookings, so a person should check them' : null;
 }
 

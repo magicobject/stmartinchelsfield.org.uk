@@ -19,8 +19,8 @@ import { renderSpecialNotices } from './render-special-notices.mjs';
 import { jsonForScript } from './json-for-script.mjs';
 import { SPOTLIGHT } from '../src/spotlight.config.mjs';
 import { renderSpotlight } from './render-spotlight.mjs';
-import { publicEvents } from '../src/private-entries.mjs';
-import { CALENDAR_DAY_NAMES, expandEvents, placeFor, formatTime12h, formatEventDate } from '../src/events.config.mjs';
+import { eventListItems, eventsForSearchEngines } from './public-event-lists.mjs';
+import { CALENDAR_DAY_NAMES, expandEvents } from '../src/events.config.mjs';
 import { ensureSectionIds, extractSearchEntries, isSearchablePage, isIndexable, isHelpPage } from './build-search-index.mjs';
 import { splitNewsletterIssues, formatIssueMonth } from './newsletter-issues.mjs';
 
@@ -179,27 +179,12 @@ function renderSpotlightToken(html) {
 }
 
 function renderEventsToken(html) {
-  return html.replace(/\{\{EVENTS_NOSCRIPT\}\}/g, () =>
-    publicEvents(expandEvents()).filter((e) => !e.weekly).map((e) => {
-      const suffix = e.location ? ` — ${escapeHtml(e.location)}` : '';
-      return `          <li>${formatEventDate(e.date)}, ${formatTime12h(e.time)} — ${escapeHtml(e.title)}${suffix}</li>`;
-    }).join('\n'));
+  return html.replace(/\{\{EVENTS_NOSCRIPT\}\}/g, () => eventListItems(expandEvents()));
 }
 
 function eventStructuredData(pageUrl) {
-  const events = publicEvents(expandEvents())
-    .filter((e) => e.date >= todayStr)
-    .map((e) => ({
-      '@context': 'https://schema.org',
-      '@type': 'Event',
-      name: e.title,
-      startDate: `${e.date}T${e.time}:00`,
-      eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
-      eventStatus: 'https://schema.org/EventScheduled',
-      location: placeFor(e.location),
-      organizer: { '@type': 'Organization', name: SITE.orgName, url: SITE_URL },
-      url: pageUrl,
-    }));
+  const organizer = { '@type': 'Organization', name: SITE.orgName, url: SITE_URL };
+  const events = eventsForSearchEngines(expandEvents(), { from: todayStr, pageUrl, organizer });
   return events.length ? events : null;
 }
 

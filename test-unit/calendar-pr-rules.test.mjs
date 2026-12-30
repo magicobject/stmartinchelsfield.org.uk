@@ -116,7 +116,7 @@ describe('a flood of events', () => {
     assert.ok(growth([...on('2027-01-10', 101), ...on('2027-07-04', 1)], longer));
   });
 
-  const bookings = (date, count) => on(date, count).map((entry) => ({ ...entry, title: 'Room booked', location: 'Brass Crosby Room' }));
+  const bookings = (date, count) => on(date, count).map((entry) => ({ ...entry, title: 'Zebedee Quux', location: 'Brass Crosby Room', roomBooking: true }));
   test('room bookings have their own allowance, so a busy room does not hold an import', () => {
     assert.equal(growth([...on('2027-07-04', 90), ...bookings('2027-07-04', 100), ...bookings('2027-08-01', 100)], longer), null);
     assert.ok(growth(bookings('2027-07-04', 201), longer));
@@ -143,7 +143,7 @@ describe('a flood of events', () => {
 describe('the whole decision on an import', () => {
   // One honest import, then one fault at a time, so a check dropped from the list fails here.
   const service = { date: '2027-01-03', time: '09:30', title: 'Holy Communion', location: 'St Martin of Tours', weekly: false };
-  const booking = { ...service, title: 'Room booked', location: 'Brass Crosby Room' };
+  const booking = { ...service, title: 'Zebedee Quux', location: 'Brass Crosby Room', roomBooking: true };
   const daily = (count, sample = service) => Array.from({ length: count }, (_, i) => ({ ...sample, date: new Date(Date.UTC(2027, 0, 3 + i)).toISOString().slice(0, 10) }));
   const listStart = '<div class="wrap" style="max-width:74ch;">\n    <p>older</p>\n</div>\n';
   const previous = { meta, events: daily(40), dayNames: {} };
@@ -163,6 +163,7 @@ describe('the whole decision on an import', () => {
   test('an honest import has nothing against it', () => assert.deepEqual(decide(), []));
 
   const faults = [
+    ['a booking title with more than a name', { events: [...daily(40), { ...booking, title: 'Jo 07700 900123' }] }, /should be "Room booked"/],
     ['an unapproved title', { events: [...daily(40), { ...service, title: 'Coffee with Jane' }] }, /not on the approved list/],
     ['a stale import', { committedDate: '2026-12-29', today: '2027-01-08' }, /more than a week old/],
     ['an import date that is not recent', { meta: { importedAt: '2026-12-30' }, committedDate: '2026-12-30', today: '2026-12-28' }, /not a recent one/],

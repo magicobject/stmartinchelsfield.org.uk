@@ -11,12 +11,17 @@
 // (ALLOWED_TITLES, or the tidy spelling of a CANONICAL_TITLES entry in the config). Anything
 // else, however harmless it looks, waits for a person to add it, because a block list can
 // never keep up with the ways a funeral can be written. (3) The block list (DENY_TITLE) and
-// a check for phone numbers, emails and web addresses still apply on top. (4) A funeral or a room
-// booking may be shown, but only as a fixed title (privateEntryFor): nothing typed on it is copied.
+// a check for phone numbers, emails and web addresses still apply on top. (4) A funeral may be shown,
+// but only as the fixed word. (5) A Crosby Room booking shows its title as typed (Greg, 30 Dec 2026)
+// unless it says more than a name: see room-booking-title.mjs.
 
 import ICAL from 'ical.js';
 import { SOURCE_RULES, DENY_TITLE, BLOCKED_TEXT, ALLOWED_TITLES, TITLE_PREFIXES, CANONICAL_TITLES, SUNDAY_NAME_RULES, FUNERAL_ENTRY, BOOKING_OFF } from '../src/calendar-import.config.mjs';
-import { FUNERAL_TITLE, ROOM_BOOKED_TITLE, eventIdentity, isPrivateEntry } from '../src/private-entries.mjs';
+import { FUNERAL_TITLE, eventIdentity, isPrivateEntry, isRoomBooking } from '../src/private-entries.mjs';
+import { normaliseText } from './normalise-text.mjs';
+import { roomBookingTitle } from './room-booking-title.mjs';
+
+export { normaliseText };
 
 const APPROVED = new Set([...ALLOWED_TITLES, ...CANONICAL_TITLES.map((c) => c.title)]);
 
@@ -33,21 +38,6 @@ function londonParts(date) {
 }
 
 const pad = (n) => String(n).padStart(2, '0');
-
-// Characters that can hide a word from a pattern: soft hyphen (0xAD), zero-width space, joiners
-// and direction marks (0x200B-0x200F), line and paragraph separators (0x2028, 0x2029), word
-// joiner (0x2060) and byte-order mark (0xFEFF). Built from codes so the file holds no invisible text.
-const INVISIBLE_CODES = [0xad, 0x200b, 0x200c, 0x200d, 0x200e, 0x200f, 0x2028, 0x2029, 0x2060, 0xfeff];
-const INVISIBLE = new RegExp('[' + INVISIBLE_CODES.map((c) => String.fromCharCode(c)).join('') + ']', 'g');
-
-// Plain text for matching: compatibility-normalised, without invisible characters, spaces collapsed.
-export function normaliseText(value) {
-  return String(value || '')
-    .normalize('NFKC')
-    .replace(INVISIBLE, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
 
 // "Church:Taize service of prayers and readings" -> { title: 'Taizé Service of Prayers and Readings', location: 'St Martin of Tours' }
 export function tidyEvent(sourceName, rawTitle) {
@@ -93,10 +83,11 @@ export function shouldPublish(sourceName, { title, description, status }) {
 }
 
 // What an event that may not publish under its own title is shown as instead: { title, location }
-// built from fixed words only, or null to leave it out. Call it only for an event that is not cancelled.
+// or null to leave it out. A room booking is marked, so that nothing downstream has to guess that it is
+// one from its title. Call it only for an event that is not cancelled.
 export function privateEntryFor(sourceName, { title, place, repeats }) {
   const rule = SOURCE_RULES[sourceName];
-  if (rule?.showBookings) return { title: ROOM_BOOKED_TITLE, location: rule.location };
+  if (rule?.showBookings) return { title: roomBookingTitle(title), location: rule.location, roomBooking: true };
   if (!rule?.funerals || repeats) return null;
   const placeText = normaliseText(place);
   if (placeText && !rule.ownPlace.test(placeText)) return null; // held somewhere else, so our church would be wrong
@@ -105,7 +96,7 @@ export function privateEntryFor(sourceName, { title, place, repeats }) {
 }
 
 // Every calendar's events as one list in date order: the same event on two calendars once, and no
-// "Room booked" beside the public event it is the booking for.
+// room booking beside the public event it is for.
 export function mergeCalendars(eventLists) {
   const all = eventLists.flat();
   const slot = (event) => `${event.date}|${event.time}|${event.location}`;
@@ -118,6 +109,12 @@ export function mergeCalendars(eventLists) {
     seen.add(key);
     return true;
   }).sort((a, b) => (a.date === b.date ? a.time.localeCompare(b.time) : a.date.localeCompare(b.date)));
+}
+
+// While the site shows no room bookings, leaves them out, so the daily routine cannot be the one to
+// push the first set: a pushed branch is public, and a person has to read those titles before it is.
+export function withoutFirstBookings(events, previousEvents) {
+  return previousEvents.some(isRoomBooking) ? events : events.filter((event) => !isRoomBooking(event));
 }
 
 // The canonical name of a church-year day from the parish's all-day shorthand, or null.
@@ -141,7 +138,7 @@ function registerTimezones(root) {
 // One calendar's feed -> dated, filtered, tidied events between `from` and `until`
 // (YYYY-MM-DD, both inclusive), a tally of what was left out and why, and the tidy titles
 // that were left out only because nobody has approved them yet. Private entries are included
-// (under fixed titles) from `privateFrom`; without it there are none.
+// from `privateFrom`; without it there are none.
 export function importFeed(sourceName, icsText, { from, until, privateFrom }) {
   const root = new ICAL.Component(ICAL.parse(icsText));
   registerTimezones(root);
