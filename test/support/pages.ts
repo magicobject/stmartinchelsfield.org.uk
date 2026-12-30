@@ -29,7 +29,6 @@ export const NAV_PAGES: SitePage[] = [
   { path: '/well-hill.html', navLabel: 'Well Hill', titleContains: 'Well Hill Mission Church', heading: /^well hill mission church$/i },
   { path: '/newsletter.html', navLabel: 'Newsletter', titleContains: 'Newsletter', heading: /newsletter/i },
   { path: '/people.html', navLabel: 'Clergy & Contacts', titleContains: 'Clergy & Contacts', heading: /clergy & contacts/i },
-  { path: '/contact.html', navLabel: 'Contact', titleContains: 'Contact', heading: /get in touch/i },
 ];
 
 export const SAFEGUARDING_PAGE: SitePage = {

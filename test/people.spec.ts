@@ -12,16 +12,14 @@ const PEOPLE = [
   { name: 'Revd Susan Atkinson-Jones', role: 'Rector of the Benefice', email: 'revsusan@smasch.org', tel: 'tel:+441689857763' },
   { name: 'Revd Martin Hayward', role: 'Associate Vicar of the Benefice', email: 'revmartin@smasch.org', tel: CHURCH_TEL },
   { name: 'Steve McCann', role: 'Churchwarden', email: 'churchwardens@stmartinchelsfield.org.uk' },
-  { name: 'Suzanne Diamond', role: 'Benefice Administrator', email: 'office@smasch.org', tel: 'tel:+441689852905' },
   { name: 'Margaret Warren-Axe', role: 'Parish Safeguarding Officer', email: 'safeguarding@stmartinchelsfield.org.uk' },
-  { name: 'Chris Mead', role: 'Treasurer & Choirmaster', email: 'treasurer@stmartinchelsfield.org.uk' },
   { name: 'Anne Ireland', role: 'PCC Secretary', email: 'secretary@stmartinchelsfield.org.uk' },
+  { name: 'Chris Mead', role: 'Treasurer, Gift Aid & Choirmaster', email: 'treasurer@stmartinchelsfield.org.uk' },
   { name: 'Barry Foale', role: 'Bookings Manager', email: 'bookings@stmartinchelsfield.org.uk' },
   { name: 'Philippa Rooke', role: 'Tower Captain, Archivist', email: 'philippa@stmartinchelsfield.org.uk', tel: 'tel:+447826516481' },
-  { name: 'Jim Rooke', role: 'Gift Aid Secretary', email: 'giftaid@stmartinchelsfield.org.uk' },
 ];
 // Images on A Church Near You that are not portraits of the person (so no alt text claiming they are).
-const ILLUSTRATIONS = ['Suzanne Diamond', 'Chris Mead', 'Anne Ireland', 'Barry Foale'];
+const ILLUSTRATIONS = ['Chris Mead', 'Anne Ireland', 'Barry Foale'];
 const publicDir = join(__dirname, '..', 'public');
 const EMAIL_RE = /[\w.+-]+@[\w-]+\.[\w.-]+/;
 
@@ -30,7 +28,7 @@ test.describe('Clergy & contacts page', () => {
     await page.goto('/people.html');
   });
 
-  test('lists exactly the ten people from A Church Near You, in order, with their roles', async ({ page }) => {
+  test('lists exactly the clergy and officers in the mock-up, in order, with their roles', async ({ page }) => {
     const cards = page.locator('main .card');
     await expect(cards).toHaveCount(PEOPLE.length);
     for (let i = 0; i < PEOPLE.length; i++) {
@@ -39,9 +37,10 @@ test.describe('Clergy & contacts page', () => {
     }
   });
 
-  test('headings: Clergy then Parish officers, no skipped levels', async ({ page }) => {
-    await expect(page.locator('main h2').nth(0)).toHaveText('Clergy');
-    await expect(page.locator('main h2').nth(1)).toHaveText('Parish officers');
+  test("sections follow the parish's mock-up (Philippa Rooke, 30 Dec 2026)", async ({ page }) => {
+    await expect(page.locator('main h2')).toHaveText([
+      'Clergy', 'Benefice office', 'Parish officers', 'Visit us', 'Get in touch', 'Keeping safe, and keeping this page right',
+    ]);
   });
 
   test('each card has a mailto link that opens the right address, labelled "Email <first name>"', async ({ page }) => {
@@ -64,7 +63,7 @@ test.describe('Clergy & contacts page', () => {
     }
   });
 
-  test("every card shows a loaded image: portraits have the person's name as alt text, illustrations an empty alt, the coin a plain description", async ({ page }) => {
+  test("every card shows a loaded image: portraits have the person's name as alt text, illustrations an empty alt", async ({ page }) => {
     const imgs = page.locator('main .card img.person-photo');
     await expect(imgs).toHaveCount(PEOPLE.length);
     for (let i = 0; i < PEOPLE.length; i++) {
@@ -75,15 +74,8 @@ test.describe('Clergy & contacts page', () => {
       await img.scrollIntoViewIfNeeded();
       await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0), { message: PEOPLE[i].name }).toBe(true);
       if (ILLUSTRATIONS.includes(PEOPLE[i].name)) await expect(img).toHaveAttribute('alt', '');
-      else if (PEOPLE[i].name !== 'Jim Rooke') await expect(img).toHaveAttribute('alt', PEOPLE[i].name);
+      else await expect(img).toHaveAttribute('alt', PEOPLE[i].name);
     }
-    await expect(imgs.nth(9)).toHaveAttribute('alt', /coin/i);
-  });
-
-  test("the Gift Aid card's coin image is credited and its licence is stated", async ({ page }) => {
-    await expect(page.locator('main')).toContainText('Heritage Auctions');
-    await expect(page.locator('main')).toContainText(/public domain/i);
-    await expect(page.locator('main a[href^="https://commons.wikimedia.org/wiki/File:1887-S_five_pounds_reverse"]')).toHaveCount(1);
   });
 
   test('says how to get details corrected or removed, and warns about impersonation', async ({ page }) => {
@@ -122,7 +114,7 @@ test.describe('data protection', () => {
     expect(main).not.toMatch(EMAIL_RE);
   });
 
-  test('none of the ten addresses appears in plain text anywhere in the built site, search index or structured data', async () => {
+  test('none of the addresses appears in plain text anywhere in the built site, search index or structured data', async () => {
     const files: string[] = [];
     const walk = (dir: string) => {
       for (const f of readdirSync(dir)) {
@@ -134,7 +126,7 @@ test.describe('data protection', () => {
     walk(publicDir);
     for (const file of files) {
       const text = readFileSync(file, 'utf8');
-      for (const { email } of PEOPLE) expect(text.includes(email), `${email} in ${file}`).toBe(false);
+      for (const email of [...PEOPLE.map((p) => p.email), 'office@smasch.org']) expect(text.includes(email), `${email} in ${file}`).toBe(false);
     }
   });
 

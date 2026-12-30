@@ -6,7 +6,7 @@ Steve's list of 14 points, using his numbers. This is the tracker: update it in 
 |---|---|---|
 | 1 | Charity number 1131573 at the bottom of the page | Done (PR 80) |
 | 2 | Menu: add Room Hire and Well Hill | Done (this file's PR) |
-| 2 | Menu: merge Contact into Clergy & Contacts | **Waiting** for Philippa's mock-up |
+| 2 | Menu: merge Contact into Clergy & Contacts | Done, to Philippa's mock-up (30 Dec 2026); `/contact` redirects to it |
 | 3 | "Next services" box shows three services | Done (PR 80) |
 | 4 | Special events page, linked from the "Next special event" box | **Waiting** for Philippa's message about it |
 | 5 | Room Hire page with text, photos, booking form and hirer agreement | Done (this file's PR) |
