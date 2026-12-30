@@ -18,7 +18,7 @@
 <meta name="twitter:description" content="Hosting on Cloudflare Workers, the templated build that keeps the site DRY, what gets tested before a change goes live, and where the source code lives.">
 <meta name="twitter:image" content="https://www.stmartinchelsfield.org.uk/img/og-default.svg">
 <link rel="icon" href="/img/favicon.svg?v=ce9a085ee1" type="image/svg+xml">
-<link rel="stylesheet" href="/css/style.css?v=25a458659f">
+<link rel="stylesheet" href="/css/style.css?v=dbdd917595">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -37,6 +37,8 @@
       <a href="services.html">Services</a>
       <a href="calendar.html">Calendar</a>
       <a href="get-involved.html">Groups &amp; Activities</a>
+      <a href="room-hire.html">Room Hire</a>
+      <a href="well-hill.html">Well Hill</a>
       <a href="newsletter.html">Newsletter</a>
       <a href="visit-us.html">Visit Us</a>
       <a href="contact.html">Contact</a>
@@ -117,6 +119,7 @@
         <li><span class="fact-label">People</span> The clergy and officers on Clergy &amp; contacts, with their photos, are in <code>people.config.mjs</code>.</li>
         <li><span class="fact-label">Services &amp; events</span> The calendar comes from the parish’s Google Calendar: change it there, then ask for the calendar to be re-imported (<code>npm run import:calendar</code>, which writes <code>events.imported.mjs</code>; <code>events.config.mjs</code> combines it with any hand-added events). Only dates, times, titles and places are copied, never the notes, and only event titles on an approved list are published; anything unfamiliar is held back until a person approves it, so private events such as funerals and weddings stay off the site.</li>
         <li><span class="fact-label">Address &amp; phone</span> The church address, the Rectory phone number and the parish email are in <code>site.config.mjs</code>.</li>
+        <li><span class="fact-label">Room hire &amp; Well Hill</span> The text and prices are in <code>room-hire.html</code> and <code>well-hill.html</code>. The booking form and hirer agreement are PDFs in <code>public/docs</code>: when the prices change, replace both the form and the price on the page.</li>
         <li><span class="fact-label">Gallery photos</span> Added in <code>gallery.config.mjs</code> (each photo needs a description for people who cannot see it).</li>
         <li><span class="fact-label">Newsletter</span> Issues are listed in <code>newsletter.config.mjs</code>.</li>
         <li><span class="fact-label">Safeguarding</span> The contacts are on the Safeguarding page (<code>safeguarding.html</code>) and the policy wording is in <code>safeguarding-policy.html</code>, word for word from the PCC-agreed document.</li>
@@ -201,7 +204,7 @@
   </div>
 </footer>
 
-<script src="/js/main.js?v=dfc39ad03a" defer></script>
+<script src="/js/main.js?v=88e0adcfb4" defer></script>
 <script src="/js/search-match.js?v=ede5527510" defer></script>
 <script src="/js/search-ui.js?v=002d73d6ca" defer></script>
 </body>

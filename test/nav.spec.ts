@@ -147,7 +147,7 @@ test.describe('Safeguarding pill in the header', () => {
   });
 });
 
-// With ten items in the primary nav (Churchyard added), the full row only fits comfortably from 1100px
+// With thirteen items in the primary nav (Room Hire and Well Hill added), the full row only fits from 1141px
 // up; below that it collapses behind the Menu button instead of wrapping onto a second line.
 test.describe('nav collapse breakpoint', () => {
   test('at 1050px the nav is collapsed behind the Menu button', async ({ page }) => {
@@ -155,6 +155,16 @@ test.describe('nav collapse breakpoint', () => {
     await page.goto('/index.html');
     await expect(page.getByRole('button', { name: 'Menu' })).toBeVisible();
     await expect(page.locator('#primary-nav')).toBeHidden();
+  });
+
+  test('at 1140px it is still collapsed, and at 1141px the full nav fits on one row', async ({ page }) => {
+    await page.setViewportSize({ width: 1140, height: 800 });
+    await page.goto('/index.html');
+    await expect(page.getByRole('button', { name: 'Menu' })).toBeVisible();
+    await page.setViewportSize({ width: 1141, height: 800 });
+    await page.evaluate(() => document.fonts.ready);
+    const tops = await page.locator('#primary-nav a').evaluateAll((links) => links.map((l) => Math.round(l.getBoundingClientRect().top)));
+    expect(new Set(tops).size).toBe(1);
   });
 
   test('at 1150px the full nav is shown in one row and there is no Menu button', async ({ page }) => {

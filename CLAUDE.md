@@ -94,5 +94,7 @@ The pre-commit hook bumps `build-number.json` on every commit (same date → cou
 `/updates.html` is a real, reachable page — it's just not linked from anywhere on the site, and is marked `robots: noindex, nofollow` and kept out of the sitemap (see "About this build").
 
 ## Data kept in sync by hand
+- **Room hire prices** are on `room-hire.html` and inside the two PDFs in `public/docs/` (booking form and hirer agreement, supplied by the parish, Dec 2026). The page follows the PDFs: when the parish sends new forms, update the price, size and capacity on the page and `test/room-hire-and-well-hill.spec.ts` too. Greg approved publishing the PDFs as they stand on 30 Dec 2026, including the PCC's bank details and the Booking Secretary's address and phone numbers; `public/_headers` keeps `/docs/*` out of search engines.
+- **Well Hill's service times** are on `services.html` and `well-hill.html` (a test compares them) and on the Google Calendar.
 - **The church's address/contact details appear in several places**: `src/site.config.mjs` (the DRY token source), `src/pages.config.mjs`'s `index` page structured data, and prose on `visit-us.html`/`contact.html`. `src/site.config.mjs` is the one to edit for the DRY tokens ({{EMAIL}}, {{PHONE_DISPLAY}}, etc.) — the structured data and prose mentions still need updating by hand to match.
 - **`SITE_URL` in `scripts/build.mjs`** is the one constant canonical links, Open Graph tags, JSON-LD URLs and the sitemap key off. It is the parish's real domain, `https://www.stmartinchelsfield.org.uk`, where the site is now live.
