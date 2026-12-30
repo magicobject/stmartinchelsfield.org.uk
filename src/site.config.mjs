@@ -26,6 +26,9 @@ export const SITE = {
   county: 'Kent',
   postcode: 'BR6 7SN',
 
+  // Registered charity number, supplied by the parish (Steve McCann, 29 Dec 2026). Shown in the footer.
+  charityNumber: '1131573',
+
   donateUrl: 'donate.html',
 
   mediawrightHref: 'https://mediawright.uk',

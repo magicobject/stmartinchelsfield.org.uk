@@ -90,7 +90,7 @@ test.describe('Safeguarding page', () => {
   test('"Where to get help" keeps the NSPCC, Bromley and Diocese of Rochester routes', async ({ page }) => {
     const help = page.locator('section', { has: page.getByRole('heading', { level: 2, name: 'Where to get help' }) });
     await expect(help.locator('a[href="tel:+448088005000"]')).toHaveText('0808 800 5000');
-    await expect(help.locator('a[href="https://www.bromley.gov.uk/safeguarding"]')).toHaveCount(1);
+    await expect(help.locator('a[href="https://www.bromley.gov.uk/children-families"]')).toHaveCount(1);
     await expect(help.locator('a[href="https://www.rochester.anglican.org/safeguarding"]')).toHaveCount(1);
     await expect(help.locator('a[rel~="noopener"]')).not.toHaveCount(0);
   });

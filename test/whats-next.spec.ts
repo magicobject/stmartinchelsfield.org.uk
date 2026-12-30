@@ -11,20 +11,21 @@ test.describe('Homepage: Coming up cards', () => {
     await expect(page.locator('main')).not.toContainText('Easy to find');
   });
 
-  test('on Friday 6 November 2026 the cards show the next service, group activity and special event', async ({ page }) => {
+  test('on Friday 6 November 2026 the cards show the next three services, group activity and special event', async ({ page }) => {
     await page.clock.setFixedTime(new Date('2026-11-06T10:00:00'));
     await page.goto('/');
     const service = page.locator('[data-kind="service"]');
     const group = page.locator('[data-kind="group"]');
     const special = page.locator('[data-kind="special"]');
 
-    await expect(service.getByRole('heading', { level: 3 })).toHaveText('Remembrance Day Service');
-    await expect(service).toContainText('Sun 8 Nov, 10:15am');
+    await expect(service.locator('.tags')).toHaveText('Next services');
+    await expect(service.getByRole('heading', { level: 3 })).toHaveText(['Remembrance Day Service', 'Well Hill: Morning Prayer', 'Patronal Festival']);
+    await expect(service.locator('.wn-when')).toHaveText(['Sun 8 Nov, 10:15am', 'Sun 8 Nov, 11am', 'Sun 8 Nov, 6:30pm']);
     await expect(group.getByRole('heading', { level: 3 })).toHaveText('Churchyard Working Party');
     await expect(group).toContainText('Tomorrow, 9am');
-    // Remembrance Day is special too, but it is already the service card, so the next different one shows.
-    await expect(special.getByRole('heading', { level: 3 })).toHaveText('Patronal Festival');
-    await expect(special).toContainText('Sun 8 Nov, 6:30pm');
+    // Remembrance Day and the Patronal Festival are special too, but they are already in the services card.
+    await expect(special.getByRole('heading', { level: 3 })).not.toHaveText('Patronal Festival');
+    await expect(special.getByRole('heading', { level: 3 })).not.toHaveText('Remembrance Day Service');
   });
 
   test('"Today" is used on the day, and morning services already over are skipped', async ({ page }) => {
@@ -60,7 +61,8 @@ test.describe('Homepage: Coming up cards', () => {
     await page.clock.setFixedTime(new Date('2026-11-06T10:00:00'));
     await page.goto('/');
     await expect(page.locator('[data-kind="service"]')).not.toContainText('St Martin of Tours');
-    await expect(page.locator('[data-kind="service"] .wn-where')).toBeHidden();
+    // Of the three services, only the one at Well Hill names its venue.
+    await expect(page.locator('[data-kind="service"] .wn-where').filter({ visible: true })).toHaveText(['Well Hill Mission']);
     await page.clock.setFixedTime(new Date('2026-11-17T10:00:00'));
     await page.reload();
     // The next group activity is then the Community Cafe at the village hall.
@@ -70,7 +72,7 @@ test.describe('Homepage: Coming up cards', () => {
   test('a special service shown as the next service is not repeated as the next special event', async ({ page }) => {
     await page.clock.setFixedTime(new Date('2026-12-09T12:00:00'));
     await page.goto('/');
-    await expect(page.locator('[data-kind="service"] h3')).toHaveText('Chelsfield Evening WI Christmas Service');
+    await expect(page.locator('[data-kind="service"] h3').first()).toHaveText('Chelsfield Evening WI Christmas Service');
     await expect(page.locator('[data-kind="special"] h3')).toHaveText('Village School Christmas Service');
   });
 

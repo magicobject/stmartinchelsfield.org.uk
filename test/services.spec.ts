@@ -14,6 +14,12 @@ test.describe('Services page', () => {
     await expect(item.locator('a[href="calendar.html"]')).toHaveText('calendar');
   });
 
+  test('the 9:30am Sunday pattern shows the 2nd and 4th Sundays together as Morning Worship', async ({ page }) => {
+    const item = page.locator('li', { has: page.locator('.fact-label', { hasText: /^2nd & 4th Sundays$/ }) });
+    await expect(item).toHaveText('2nd & 4th Sundays 9:30am Morning Worship');
+    await expect(page.locator('main')).not.toContainText('Family Worship');
+  });
+
   test('the old "A 5th Sunday" wording is gone', async ({ page }) => {
     await expect(page.locator('main')).not.toContainText('A 5th Sunday');
     await expect(page.locator('main')).not.toContainText('when the month has one');
