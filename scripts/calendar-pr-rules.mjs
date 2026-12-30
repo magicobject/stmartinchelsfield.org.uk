@@ -5,7 +5,7 @@
 import { renderImportedModule } from './render-imported-events.mjs';
 import { nextBuildNumber } from './calendar-changelog.mjs';
 import { PRIVATE_TITLE_PLACES, ROOM_BOOKED_TITLE, eventIdentity, firstPrivateEntryDate, isPrivateEntry, publicEvents } from '../src/private-entries.mjs';
-import { SOURCE_RULES, ALLOWED_TITLES, CANONICAL_TITLES, TITLE_PREFIXES, DENY_TITLE, BLOCKED_TEXT, IMPORT_RANGE } from '../src/calendar-import.config.mjs';
+import { SOURCE_RULES, ALLOWED_TITLES, CANONICAL_TITLES, TITLE_PREFIXES, DENY_TITLE, BLOCKED_TEXT, importRange } from '../src/calendar-import.config.mjs';
 
 export const DATA_FILE = 'src/events.imported.mjs';
 export const CHANGELOG_FILE = 'src/pages/updates.html';
@@ -14,7 +14,8 @@ export const BUILD_NUMBER_FILE = 'build-number.json';
 // An import that loses more than this share of the upcoming events is held for a person:
 // it is far more likely that a Google feed broke than that the parish cancelled them.
 export const LARGEST_UPCOMING_DROP = 0.25;
-// Likewise one that gains an implausible number (the largest honest one so far added 25).
+// Likewise one that gains an implausible number (the largest honest one so far added 25), in
+// the months already covered, or per month the range has newly reached (about 35 so far).
 export const MOST_EVENTS_ADDED = 100;
 
 const APPROVED_TITLES = new Set([...ALLOWED_TITLES, ...CANONICAL_TITLES.map((entry) => entry.title)]);
@@ -77,10 +78,11 @@ function publicEventProblems(event) {
   return problems;
 }
 
-// The problems never quote a title, so they are safe to print.
-export function dataProblems({ meta, events, dayNames }, range = IMPORT_RANGE) {
+// The range must be the one for the import's own date, unless the caller gives another (an import
+// run by hand with --from or --until). The problems never quote a title, so they are safe to print.
+export function dataProblems({ meta, events, dayNames }, range = isRealDate(meta.importedAt) ? importRange(meta.importedAt) : null) {
   const problems = [];
-  if (meta.from !== range.from || meta.until !== range.until || !isRealDate(meta.importedAt)) problems.push('the import details do not match the configured range');
+  if (!isRealDate(meta.importedAt) || meta.from !== range?.from || meta.until !== range.until) problems.push('the import details do not match the range for that import date');
   // The importer never writes an event twice, and copies would hide a mass removal from dropProblem.
   if (new Set(events.map(eventIdentity)).size !== events.length) problems.push('the same event appears twice');
   for (const event of events) {
@@ -96,6 +98,14 @@ export function dataProblems({ meta, events, dayNames }, range = IMPORT_RANGE) {
   return problems;
 }
 
+// The range is worked out from the import's own date, so that date must be a recent one.
+export function rangeProblem(previousMeta, nextMeta, today) {
+  const ageDays = (Date.parse(today) - Date.parse(nextMeta.importedAt)) / 86_400_000;
+  if (!(ageDays >= -1 && ageDays <= 7)) return 'the import date is not a recent one';
+  if (nextMeta.until < previousMeta.until) return 'the import covers less than the last one';
+  return null;
+}
+
 // The data file's text, or an error (quoting no title) if the gate would refuse what is in it.
 export function checkedImportedModule(meta, events, dayNames) {
   const text = renderImportedModule(meta, events, dayNames);
@@ -105,19 +115,27 @@ export function checkedImportedModule(meta, events, dayNames) {
 }
 
 // Public events only: new bookings must not hide lost services, and taking a private entry
-// down must never be what holds an import.
-export function dropProblem(previousEvents, nextEvents, today) {
-  const upcoming = (events) => publicEvents(events).filter((event) => event.date >= today).length;
-  const before = upcoming(previousEvents);
-  const after = upcoming(nextEvents);
+// down must never be what holds an import. And only the months the last import covered, so
+// newly reached ones cannot hide a loss either.
+export function dropProblem(previous, next, today) {
+  const upcoming = (events) => publicEvents(events).filter((event) => event.date >= today && event.date <= previous.meta.until).length;
+  const before = upcoming(previous.events);
+  const after = upcoming(next.events);
   if (before > 0 && after < before * (1 - LARGEST_UPCOMING_DROP)) {
     return `upcoming events would fall from ${before} to ${after}`;
   }
   return null;
 }
 
-export function growthProblem(added, removed) {
-  return added - removed > MOST_EVENTS_ADDED ? `${added - removed} more events than before` : null;
+const monthNumber = (date) => Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7));
+
+export function growthProblem(previous, next) {
+  const covered = (events) => events.filter((event) => event.date >= next.meta.from && event.date <= previous.meta.until).length;
+  const gained = covered(next.events) - covered(previous.events);
+  if (gained > MOST_EVENTS_ADDED) return `${gained} more events than before`;
+  const beyond = next.events.filter((event) => event.date > previous.meta.until).length;
+  const newMonths = monthNumber(next.meta.until) - monthNumber(previous.meta.until);
+  return beyond > MOST_EVENTS_ADDED * newMonths ? `${beyond} events in the newly covered months` : null;
 }
 
 // The import's own date decides which private entries are too old to show, so it must be the day the

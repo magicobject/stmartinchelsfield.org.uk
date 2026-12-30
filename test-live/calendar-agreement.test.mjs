@@ -3,9 +3,9 @@
 // a note (without holding the merge) when an import disagrees with what our pages say.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { commonWorshipSundayNames, ordinalWord } from '../src/church-year.mjs';
+import { ordinalWord } from '../src/church-year.mjs';
 import { DAY_NAMES as PARISH_NAMES } from '../src/events.imported.mjs';
-import { expandEvents } from '../src/events.config.mjs';
+import { CHURCH_YEAR_DAY_NAMES as computed, expandEvents } from '../src/events.config.mjs';
 
 describe('agreement with the parish\'s own calendar entries', () => {
   // The parish writes "14th Sunday after Trinity"; the computed names say "Fourteenth". The same
@@ -14,7 +14,6 @@ describe('agreement with the parish\'s own calendar entries', () => {
     const match = /^(\d+)(?:st|nd|rd|th) Sunday (before|after|of) (\w+)/.exec(name);
     return match && `${match[1]}|${match[2]}|${match[3]}`;
   };
-  const computed = commonWorshipSundayNames('2026-09-01', '2027-12-31');
   for (const [date, parishName] of Object.entries(PARISH_NAMES)) {
     const key = numberOf(parishName);
     if (!key) continue;

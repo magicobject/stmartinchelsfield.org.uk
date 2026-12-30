@@ -4,11 +4,13 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { importFeed, mergeCalendars } from '../scripts/calendar-import.mjs';
 import { checkedImportedModule, dataProblems, dropProblem, firstBookingsProblem, importDateProblem } from '../scripts/calendar-pr-rules.mjs';
+import { importRange } from '../src/calendar-import.config.mjs';
 import { classifyEvent } from '../src/event-kinds.mjs';
 import { firstPrivateEntryDate, publicEvents } from '../src/private-entries.mjs';
 
-const RANGE = { from: '2026-09-01', until: '2027-06-30' };
-const META = { importedAt: '2027-01-15', ...RANGE };
+const IMPORTED_AT = '2027-01-15';
+const RANGE = importRange(IMPORTED_AT);
+const META = { importedAt: IMPORTED_AT, ...RANGE };
 const softHyphen = String.fromCharCode(0xad);
 const entry = (title, { start = 'DTSTART:20270120T110000Z', place = 'Quux Hall, St Martin of Tours, Well Hill', extra = [] } = {}) => [
   'BEGIN:VEVENT', `UID:${title}${start}`, start, `SUMMARY:${title}`, 'DESCRIPTION:Zebedee Quux 07700 900123', `LOCATION:${place}`,
@@ -115,8 +117,9 @@ describe('the merge gate', () => {
 
   test('new bookings cannot hide lost services, and removing private entries never holds an import', () => {
     const many = (event, count) => Array.from({ length: count }, () => event);
-    assert.match(dropProblem(many(service, 100), [...many(service, 20), ...many(booking, 80)], '2027-01-15'), /100 to 20/);
-    assert.equal(dropProblem([...many(service, 10), ...many(booking, 50)], many(service, 10), '2027-01-15'), null);
+    const imported = (events) => ({ meta: META, events });
+    assert.match(dropProblem(imported(many(service, 100)), imported([...many(service, 20), ...many(booking, 80)]), '2027-01-15'), /100 to 20/);
+    assert.equal(dropProblem(imported([...many(service, 10), ...many(booking, 50)]), imported(many(service, 10)), '2027-01-15'), null);
   });
 
   test('the first import with room bookings is held; later ones and funerals are not', () => {

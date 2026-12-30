@@ -9,10 +9,8 @@ const committed = (file) => execFileSync('git', ['show', `HEAD:${file}`], { enco
 
 const now = new Date();
 const date = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((part) => String(part).padStart(2, '0')).join('.');
-const changes = countChanges(
-  parseImportedModule(committed(DATA_FILE)).events,
-  parseImportedModule(readFileSync(DATA_FILE, 'utf8')).events,
-);
+const next = parseImportedModule(readFileSync(DATA_FILE, 'utf8'));
+const changes = countChanges(parseImportedModule(committed(DATA_FILE)).events, next.events, next.meta.from);
 const build = nextBuildNumber(JSON.parse(readFileSync(BUILD_NUMBER_FILE, 'utf8')), date);
 writeFileSync(CHANGELOG_FILE, withCalendarEntry(committed(CHANGELOG_FILE), build, changes));
 console.log(`Changelog entry added for build ${date}.${String(build.build).padStart(3, '0')}: ${changes.added} added, ${changes.removed} removed.`);

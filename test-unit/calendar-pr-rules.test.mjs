@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { renderImportedModule } from '../scripts/render-imported-events.mjs';
 import {
-  unexpectedFiles, parseImportedModule, dataProblems, dropProblem, growthProblem, buildNumberProblem,
+  unexpectedFiles, parseImportedModule, dataProblems, rangeProblem, dropProblem, growthProblem, buildNumberProblem,
 } from '../scripts/calendar-pr-rules.mjs';
 import { countChanges, withCalendarEntry, nextBuildNumber } from '../scripts/calendar-changelog.mjs';
 import { canonicalDayName } from '../scripts/calendar-import.mjs';
@@ -60,22 +60,54 @@ describe('the data file', () => {
   });
 });
 
+describe('the range moves forward with the import date', () => {
+  const later = { importedAt: '2027-08-02', from: '2026-09-01', until: '2028-02-29' };
+  test('a later import covers later months', () => {
+    const events = [{ ...event, date: '2028-02-13' }];
+    assert.deepEqual(dataProblems({ meta: later, events, dayNames: {} }), []);
+  });
+  test('the range must be the one that goes with the import date', () => {
+    for (const changed of [{ until: '2028-12-31' }, { from: '2027-08-01' }, { importedAt: '2027-09-02' }, { importedAt: '2027-99-99' }]) {
+      assert.notDeepEqual(dataProblems({ meta: { ...later, ...changed }, events: [], dayNames: {} }), []);
+    }
+  });
+  test('the import date must be recent, and the range may not shrink', () => {
+    assert.equal(rangeProblem(meta, later, '2027-08-03'), null);
+    assert.ok(rangeProblem(meta, later, '2027-07-01')); // dated in the future
+    assert.ok(rangeProblem(meta, later, '2027-09-20')); // stale
+    assert.ok(rangeProblem(later, meta, '2026-12-28'));
+  });
+});
+
 describe('losing events', () => {
   const upcoming = (count) => Array.from({ length: count }, () => event);
+  const before = (count) => ({ meta, events: upcoming(count) });
+  const after = (events) => ({ meta, events });
   test('a few cancellations are fine; past events do not count', () => {
-    assert.equal(dropProblem(upcoming(100), upcoming(80), '2026-12-01'), null);
-    assert.equal(dropProblem(upcoming(100), [], '2027-01-01'), null);
+    assert.equal(dropProblem(before(100), after(upcoming(80)), '2026-12-01'), null);
+    assert.equal(dropProblem(before(100), after([]), '2027-01-01'), null);
   });
   test('a feed that has mostly vanished is held', () => {
-    assert.match(dropProblem(upcoming(100), upcoming(60), '2026-12-01'), /100 to 60/);
+    assert.match(dropProblem(before(100), after(upcoming(60)), '2026-12-01'), /100 to 60/);
+  });
+  test('events in newly covered months do not hide a loss', () => {
+    const newMonth = Array.from({ length: 50 }, () => ({ ...event, date: '2027-07-04' }));
+    assert.match(dropProblem(before(100), after([...upcoming(60), ...newMonth]), '2026-12-01'), /100 to 60/);
   });
 });
 
 describe('a flood of events', () => {
-  test('is held', () => {
-    assert.equal(growthProblem(25, 0), null);
-    assert.equal(growthProblem(300, 290), null);
-    assert.ok(growthProblem(400, 0));
+  const on = (date, count) => Array.from({ length: count }, () => ({ ...event, date }));
+  const longer = { ...meta, until: '2027-08-31' };
+  const growth = (added, nextMeta = meta) => growthProblem({ meta, events: on('2027-01-03', 200) }, { meta: nextMeta, events: [...on('2027-01-03', 200), ...added] });
+  test('in months already covered, is held', () => {
+    assert.equal(growth(on('2027-01-10', 25)), null);
+    assert.ok(growth(on('2027-01-10', 101)));
+  });
+  test('newly covered months are allowed a hundred events each', () => {
+    assert.equal(growth([...on('2027-07-04', 90), ...on('2027-08-01', 90)], longer), null);
+    assert.ok(growth(on('2027-07-04', 201), longer));
+    assert.ok(growth([...on('2027-01-10', 101), ...on('2027-07-04', 1)], longer));
   });
 });
 
@@ -86,6 +118,10 @@ describe('the changelog and build number', () => {
     assert.deepEqual(changes, { added: 1, removed: 1 });
     const updated = withCalendarEntry(changelog, { date: '2026.12.28', build: 2 }, changes);
     assert.match(updated, /Build 2026\.12\.28\.002[\s\S]*28 December 2026[\s\S]*1 added, 1 removed[\s\S]*<p>older<\/p>/);
+  });
+  test('past events that have rolled out of the range are not counted as removed', () => {
+    const old = { ...event, date: '2026-09-02' };
+    assert.deepEqual(countChanges([old, event], [event], '2026-10-01'), { added: 0, removed: 0 });
   });
   test('the build number must be exactly the next one', () => {
     const previous = { date: '2026.12.28', build: 1 };
