@@ -17,6 +17,10 @@
   X-Robots-Tag: noindex, nofollow
 /help*
   X-Robots-Tag: noindex, nofollow
+# The room hire forms: easy to reach from the Room hire page, but they carry the
+# Booking Secretary's address and phone numbers, so not listed by search engines.
+/docs/*
+  X-Robots-Tag: noindex
 
 # Cache lifetimes. Every stylesheet and script on a page carries a content hash
 # in its URL (?v=..., added by scripts/build.mjs), so a changed file gets a new

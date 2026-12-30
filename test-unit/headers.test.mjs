@@ -56,6 +56,10 @@ describe('cache lifetimes', () => {
     assert.equal(blocks['/img/*']?.['cache-control'], 'public, max-age=86400');
   });
 
+  test('the room hire forms, which carry personal contact details, are kept out of search engines', () => {
+    assert.equal(blocks['/docs/*']?.['x-robots-tag'], 'noindex');
+  });
+
   test('HTML pages are not given a long lifetime', () => {
     assert.equal(sitewide['cache-control'], undefined);
   });

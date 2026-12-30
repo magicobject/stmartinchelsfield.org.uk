@@ -58,11 +58,11 @@ test.describe('Gallery', () => {
     expect(index).toContain('gallery.html');
   });
 
-  test('with eleven items the menu still sits in one row at 1150px and fits inside the page', async ({ page }) => {
+  test('with thirteen items the menu still sits in one row at 1150px and fits inside the page', async ({ page }) => {
     await page.setViewportSize({ width: 1150, height: 800 });
     await page.goto('/index.html');
     const links = page.locator('nav#primary-nav a');
-    expect(await links.count()).toBe(11);
+    expect(await links.count()).toBe(13);
     const tops = new Set<number>();
     for (let i = 0; i < (await links.count()); i++) {
       const box = (await links.nth(i).boundingBox())!;
