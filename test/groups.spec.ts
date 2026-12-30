@@ -57,6 +57,11 @@ test.describe('Groups & activities cards', () => {
     await expect(c).toContainText('Meets on the first Saturday morning each month, from 9–11am, to keep our beautiful churchyard looking good. All are welcome.');
   });
 
+  test('Church Flowers card', async ({ page }) => {
+    const c = card(page, 'Church Flowers');
+    await expect(c).toContainText('The Flower Team decorates the church weekly and for major festivals. You can also sponsor a pedestal of flowers to mark an occasion. For more details on joining us or sponsoring please email the Flower Team.');
+  });
+
   test('the old "times come from the parish calendar" note no longer mentions the choir running to a date', async ({ page }) => {
     await expect(page.locator('main')).not.toContainText('Currently running to');
   });
@@ -80,6 +85,7 @@ test.describe('Groups & activities cards', () => {
     { group: 'Bellringers', linkText: 'Email the Bellringers', email: 'ringers@stmartinchelsfield.org.uk' },
     { group: 'Ladies Group', linkText: 'Email the Ladies Group', email: 'ladiesgroup@stmartinchelsfield.org.uk' },
     { group: 'Churchyard Working Party', linkText: 'Email the Working Party', email: 'churchyard@stmartinchelsfield.org.uk' },
+    { group: 'Church Flowers', linkText: 'email the Flower Team', email: 'flowers@stmartinchelsfield.org.uk' },
   ] as const;
 
   for (const { group, linkText, email } of GROUP_EMAILS) {
