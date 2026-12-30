@@ -7,7 +7,7 @@ import {
   sanitizeName,
   buildMailerLitePayload,
   subscribeToMailerLite,
-  PREVIOUSLY_UNSUBSCRIBED_MESSAGE,
+  SUCCESS_MESSAGE,
 } from '../src/worker/subscribe.mjs';
 
 describe('validateEmail', () => {
@@ -99,7 +99,7 @@ describe('subscribeToMailerLite', () => {
     assert.equal(result.message, 'Please enter a valid email address.');
   });
 
-  test('maps a "previously unsubscribed" 422 to its own distinct message, not "invalid email"', async () => {
+  test('gives a previously unsubscribed address exactly the same reply as a new one, so nobody can test who was on the list', async () => {
     const fetchMock = async () =>
       new Response(
         JSON.stringify({
@@ -110,9 +110,16 @@ describe('subscribeToMailerLite', () => {
         { status: 422 },
       );
     const result = await subscribeToMailerLite('person@example.com', undefined, env, fetchMock);
-    assert.equal(result.ok, false);
-    assert.equal(result.status, 409);
-    assert.equal(result.message, PREVIOUSLY_UNSUBSCRIBED_MESSAGE);
+    const newSubscriber = await subscribeToMailerLite('person@example.com', undefined, env, async () => new Response(null, { status: 200 }));
+    assert.deepEqual(result, newSubscriber);
+    assert.deepEqual(result, { ok: true, status: 200, message: SUCCESS_MESSAGE });
+  });
+
+  test('never logs the visitor\'s address, even when MailerLite\'s error repeats it', async (t) => {
+    const log = t.mock.method(console, 'error', () => {});
+    await subscribeToMailerLite('person@example.com', undefined, env, async () => new Response('bad address person@example.com', { status: 500 }));
+    assert.equal(log.mock.callCount(), 1);
+    assert.doesNotMatch(JSON.stringify(log.mock.calls[0].arguments), /person@example/);
   });
 
   test('maps any other failure to a generic retry message', async () => {
