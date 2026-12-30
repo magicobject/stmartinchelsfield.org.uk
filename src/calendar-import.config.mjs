@@ -5,12 +5,13 @@
 // WHAT IS PUBLISHED: a date, a time, a tidied title and a place. Never an event's notes
 // (they hold names, phone numbers and email addresses) and never anything on the deny list.
 // Agreed with Greg, 6 Nov 2026: the Parish Room calendar is left out, and so was the Crosby Room
-// one until Greg asked for it on 30 Nov 2026 (it is read now, but only a whole title that is on the approved
-// list publishes there, so private bookings stay private). The Toddler Group is left out too: its
+// one until Greg asked for it on 30 Nov 2026 (only a whole title that is on the approved list publishes
+// there; any other booking says "Room booked"). The Toddler Group is left out too: its
 // calendar entry repeats every Tuesday with no school holidays, so it would show sessions that
-// do not run; the Groups page describes it instead. Funerals, weddings and memorial services
-// for a named person are never published. Every import comes as a pull request so the result is
-// reviewed before it goes live.
+// do not run; the Groups page describes it instead. Weddings, baptisms and memorial services for a
+// named person are never published. Since 30 Dec 2026 (Greg, at the parish's request) a funeral and a
+// Brass Crosby Room booking are shown, but only as the fixed words "Funeral" and "Room booked"
+// (src/private-entries.mjs). Every import comes as a pull request, checked by the merge gate.
 //
 // THE CALENDAR IDS are not in this repository (it is public, and these calendars hold
 // private bookings). They live in `.calendar-sources.local.json`, which git ignores; see
@@ -39,16 +40,27 @@ export function importRange(today) {
 // One entry per calendar the importer may read. `location` is where its events are held
 // unless the title says otherwise (see TITLE_PREFIXES); `only` keeps just matching titles.
 export const SOURCE_RULES = {
-  'Church': { location: 'St Martin of Tours' },
+  // `funerals`: a whole title matching FUNERAL_ENTRY, after this calendar's `ownPrefix`, is shown as "Funeral",
+  // unless its place field names somewhere other than `ownPlace` (a crematorium, say).
+  'Church': { location: 'St Martin of Tours', funerals: true, ownPrefix: /^(church|st\.?\s?martin['’]?s?)\s*:\s*/i, ownPlace: /\bst\.?\s?martin|\bBR6 7SN\b/i },
   'Parish Events': { location: 'St Martin of Tours' },
-  'Well Hill': { location: 'Well Hill Mission' },
+  'Well Hill': { location: 'Well Hill Mission', funerals: true, ownPrefix: /^well hill\s*:\s*/i, ownPlace: /\bwell hill\b/i },
   // Added 30 Nov 2026. `idOptional`: until its ID is in the sources file the import warns and
   // carries on without it, so the daily routine keeps working in the meantime.
   // `exactTitlesOnly`: this calendar holds private hires, so a title publishes only if the whole title
   // (any case) is on ALLOWED_TITLES. The looser CANONICAL_TITLES patterns are NOT applied here: they
   // match anywhere in a title, so "Piano lessons - Jane Doe" would have become a public event.
-  'Crosby Room': { location: 'Brass Crosby Room', idOptional: true, exactTitlesOnly: true },
+  // `showBookings`: every other timed entry is shown as "Room booked", whatever its title says.
+  'Crosby Room': { location: 'Brass Crosby Room', idOptional: true, exactTitlesOnly: true, showBookings: true },
 };
+
+// The only wording shown as "Funeral", and it must be the whole title. A title with a name or another
+// place does not match, so the parish decides: "Funeral" shows, "Private funeral" does not. ("Funeral and
+// private cremation" does show: there the funeral itself is not the private part.)
+export const FUNERAL_ENTRY = /^funeral(?: service)?(?: (?:followed by|and|&) (?:private )?(?:burial|interment|committal|cremation))?$/i;
+
+// Room bookings are often struck out by editing the title, and not always at the start of it.
+export const BOOKING_OFF = /cancel|postpone/i;
 
 // A title is published only if, once tidied, it is on this list or is the tidy spelling of a
 // CANONICAL_TITLES entry below. Anything else is held back and reported when you run the

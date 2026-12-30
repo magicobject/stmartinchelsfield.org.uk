@@ -16,9 +16,13 @@ document.addEventListener('DOMContentLoaded', function () {
     message.textContent = '';
     message.appendChild(document.createTextNode(text));
     if (consecutiveFailures >= 2) {
-      var fallback = document.createElement('span');
-      fallback.innerHTML = ' Still not working? Email <a href="mailto:stmartin.chelsfield@btinternet.com">stmartin.chelsfield@btinternet.com</a> and we’ll add you by hand.';
-      message.appendChild(fallback);
+      // The address is put together here so that it never appears whole in the source.
+      var link = document.createElement('a');
+      link.href = 'mailto:' + ['churchwardens', 'stmartinchelsfield.org.uk'].join('@');
+      link.textContent = 'Email the Churchwarden';
+      message.appendChild(document.createTextNode(' Still not working? '));
+      message.appendChild(link);
+      message.appendChild(document.createTextNode(' and we’ll add you by hand.'));
     }
     message.hidden = false;
     message.classList.add('is-error');

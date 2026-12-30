@@ -62,10 +62,33 @@ test.describe('Groups & activities cards', () => {
   });
 
   test('the Ladies Group time is said to be unconfirmed once, in its card, not repeated below the grid', async ({ page }) => {
-    const text = await page.locator('main').innerText();
-    expect(text.match(/Ladies Group/g)?.length).toBe(1);
-    await expect(card(page, 'Ladies Group')).toContainText(/get in touch/i);
+    const mentions = (text: string) => text.match(/Ladies Group/g)?.length ?? 0;
+    const ladies = card(page, 'Ladies Group');
+    expect(mentions(await page.locator('main').innerText())).toBe(mentions(await ladies.innerText()));
+    await expect(ladies.getByRole('link', { name: 'Get in touch' })).toHaveAttribute('href', 'mailto:ladiesgroup@stmartinchelsfield.org.uk');
   });
+
+  test('the Ladies Group, a church group, comes straight before the Community Café', async ({ page }) => {
+    const names = await page.locator('main .card h3').allInnerTexts();
+    expect(names.indexOf('Ladies Group')).toBeGreaterThanOrEqual(0);
+    expect(names.indexOf('Community Café')).toBe(names.indexOf('Ladies Group') + 1);
+  });
+
+  const GROUP_EMAILS = [
+    { group: 'Toddler Group', linkText: 'Email the Toddler Group', email: 'toddlers@stmartinchelsfield.org.uk' },
+    { group: 'Choir', linkText: 'Email the Choir', email: 'choral@stmartinchelsfield.org.uk' },
+    { group: 'Bellringers', linkText: 'Email the Bellringers', email: 'ringers@stmartinchelsfield.org.uk' },
+    { group: 'Ladies Group', linkText: 'Email the Ladies Group', email: 'ladiesgroup@stmartinchelsfield.org.uk' },
+    { group: 'Churchyard Working Party', linkText: 'Email the Working Party', email: 'churchyard@stmartinchelsfield.org.uk' },
+  ] as const;
+
+  for (const { group, linkText, email } of GROUP_EMAILS) {
+    test(`${group}: has its own email link, with the address kept out of the text and source`, async ({ page, request }) => {
+      await expect(card(page, group).getByRole('link', { name: linkText })).toHaveAttribute('href', `mailto:${email}`);
+      expect(await page.locator('main').innerText()).not.toContain(email);
+      expect(await (await request.get('/get-involved.html')).text()).not.toContain(email);
+    });
+  }
 });
 
 test.describe('the calendar agrees with what the cards say', { tag: '@live-calendar' }, () => {

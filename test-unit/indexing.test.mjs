@@ -8,6 +8,7 @@ import { CANONICAL_HOSTNAME, DISALLOW_ALL_ROBOTS_TXT } from '../src/worker/crawl
 
 const headersText = readFileSync(new URL('../public/_headers', import.meta.url), 'utf8');
 const NOINDEX_RULES = ['/updates*', '/404*', '/help*'];
+const FORMS_RULE = '/docs/*'; // the room hire PDFs: noindex, pinned in headers.test.mjs
 
 // Splits _headers into { rule: [header lines] } blocks.
 function parseHeaderBlocks(text) {
@@ -41,7 +42,7 @@ describe('_headers', () => {
 
   test('no other path rule sends X-Robots-Tag', () => {
     for (const [rule, lines] of Object.entries(blocks)) {
-      if (NOINDEX_RULES.includes(rule)) continue;
+      if (NOINDEX_RULES.includes(rule) || rule === FORMS_RULE) continue;
       assert.ok(!lines.some((line) => /^x-robots-tag/i.test(line)), `${rule} must not send X-Robots-Tag`);
     }
   });

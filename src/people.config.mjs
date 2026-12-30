@@ -10,12 +10,12 @@
 // developer's instruction. Roles are worded as on that page, except that
 // "Safeguarding Officer" is "Parish Safeguarding Officer" (the parish's own
 // policy document). Steve McCann is the only Churchwarden (confirmed by Greg).
-// Four of the images on A Church Near You (Benefice Administrator, Treasurer, PCC Secretary,
-// Bookings Manager) are not portraits (a notebook, a map, a spiral pad, a calendar), so they are
-// marked portrait: false. The Gift Aid Secretary has no photo, so that card shows a public-domain
-// coin image instead of a portrait (credit on people.html).
+// Three of the images on A Church Near You (Treasurer, PCC Secretary, Bookings Manager) are not
+// portraits (a map, a spiral pad, a calendar), so they are marked portrait: false.
+// Changed by the parish, 30 Dec 2026: the Gift Aid Secretary stepped back and the Treasurer took
+// that on; the Benefice Administrator is now in the "Benefice office" section of people.html.
 //
-// DATA PROTECTION: this is personal data (names, photos, emails, four phone
+// DATA PROTECTION: this is personal data (names, photos, emails, three phone
 // numbers). Before the site goes live, each person's agreement to it, and the
 // parish's permission to reuse the photos, must be on record (kept outside
 // this public repo) — see docs/plans/2026-10-parish-requirements.md. Never add
@@ -51,13 +51,12 @@ export const CLERGY = [
   person({ name: 'Revd Martin Hayward', first: 'Martin', role: 'Associate Vicar of the Benefice', email: 'revmartin@smasch.org', phone: '01689 825749', photo: 'martin-hayward.jpg' }),
 ];
 
+// In the order of the parish's mock-up (Philippa Rooke, 30 Dec 2026).
 export const OFFICERS = [
   person({ name: 'Steve McCann', first: 'Steve', role: 'Churchwarden', email: 'churchwardens@stmartinchelsfield.org.uk', photo: 'steve-mccann.jpg' }),
-  person({ name: 'Suzanne Diamond', first: 'Suzanne', role: 'Benefice Administrator', email: 'office@smasch.org', phone: '01689 852905', photo: 'suzanne-diamond.jpg', portrait: false }),
   person({ name: 'Margaret Warren-Axe', first: 'Margaret', role: 'Parish Safeguarding Officer', email: 'safeguarding@stmartinchelsfield.org.uk', photo: 'margaret-warren-axe.jpg' }),
-  person({ name: 'Chris Mead', first: 'Chris', role: 'Treasurer &amp; Choirmaster', email: 'treasurer@stmartinchelsfield.org.uk', photo: 'chris-mead.jpg', portrait: false }),
   person({ name: 'Anne Ireland', first: 'Anne', role: 'PCC Secretary', email: 'secretary@stmartinchelsfield.org.uk', photo: 'anne-ireland.jpg', portrait: false }),
+  person({ name: 'Chris Mead', first: 'Chris', role: 'Treasurer, Gift Aid &amp; Choirmaster', email: 'treasurer@stmartinchelsfield.org.uk', photo: 'chris-mead.jpg', portrait: false }),
   person({ name: 'Barry Foale', first: 'Barry', role: 'Bookings Manager', email: 'bookings@stmartinchelsfield.org.uk', photo: 'barry-foale.jpg', portrait: false }),
   person({ name: 'Philippa Rooke', first: 'Philippa', role: 'Tower Captain, Archivist', email: 'philippa@stmartinchelsfield.org.uk', phone: '07826 516481', photo: 'philippa-rooke.jpg' }),
-  person({ name: 'Jim Rooke', first: 'Jim', role: 'Gift Aid Secretary', email: 'giftaid@stmartinchelsfield.org.uk', photo: 'gift-aid-coin.jpg', alt: 'A Victorian gold five-pound coin (an illustration, not a portrait)' }),
 ];

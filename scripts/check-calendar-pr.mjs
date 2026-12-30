@@ -10,7 +10,7 @@ import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import {
   DATA_FILE, CHANGELOG_FILE, BUILD_NUMBER_FILE,
-  unexpectedFiles, parseImportedModule, dataProblems, rangeProblem, dropProblem, growthProblem, buildNumberProblem,
+  unexpectedFiles, parseImportedModule, dataProblems, rangeProblem, dropProblem, growthProblem, firstBookingsProblem, importDateProblem, buildNumberProblem,
 } from './calendar-pr-rules.mjs';
 import { countChanges, nextBuildNumber, withCalendarEntry } from './calendar-changelog.mjs';
 
@@ -63,6 +63,8 @@ const problems = [
   rangeProblem(previous.meta, next.meta, today),
   dropProblem(previous, next, today),
   growthProblem(previous, next),
+  firstBookingsProblem(previous.events, next.events),
+  importDateProblem(next.meta.importedAt, committedDate),
   show(head, CHANGELOG_FILE) === expectedChangelog ? null : 'the changelog is not the standard entry (use npm run changelog:calendar)',
   buildNumberProblem(show(head, BUILD_NUMBER_FILE), previousBuild, committedDate),
 ].filter(Boolean);

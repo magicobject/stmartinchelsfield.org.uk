@@ -147,3 +147,41 @@ test('a long place name does not push the agenda off a 320px screen', async ({ p
   await expect(page.locator('.cal-agenda-location').first()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });
+
+// Steve McCann's requests (29 Dec 2026): Sunday names and holidays readable in the day boxes
+// themselves, without choosing a day first.
+test('each Sunday and holiday shows its name in its own box', async ({ page }) => {
+  await page.goto('/calendar.html');
+  await gotoMonth(page, 'December 2026');
+  const nameIn = (date: string) => page.locator(`.cal-day[data-date="${date}"] .cal-day-name`);
+  await expect(nameIn('2026-12-06')).toHaveText('Second Sunday of Advent');
+  await expect(nameIn('2026-12-25')).toHaveText('Christmas Day');
+  await expect(nameIn('2026-12-28')).toHaveText('Bank holiday');
+  await expect(nameIn('2026-12-08')).toHaveCount(0);
+  await expect(page.locator('.cal-day[data-date="2026-12-06"]')).toHaveAttribute('aria-label', /^Sunday 6 Second Sunday of Advent /);
+  await gotoMonth(page, 'January 2027');
+  await expect(nameIn('2027-01-01')).toHaveText('New Year’s Day');
+  await expect(nameIn('2027-01-01')).toBeVisible();
+  await expect(page.locator('#cal-named-days')).toBeHidden();
+});
+
+test('no day name is cut off in its box, at any width where the boxes show names', async ({ page }) => {
+  for (const width of [641, 800, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/calendar.html');
+    await gotoMonth(page, 'September 2026'); // has the longest name: "Fourteenth Sunday after Trinity (Creation Sunday)"
+    const cutOff = await page.locator('.cal-day').evaluateAll((days) =>
+      days.filter((d) => d.querySelector('.cal-day-name') && d.scrollHeight > d.clientHeight + 1).map((d) => d.getAttribute('data-date')));
+    expect(cutOff, `${width}px`).toEqual([]);
+  }
+});
+
+test('on a phone the month\'s Sundays and holidays are listed under the grid', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/calendar.html');
+  await gotoMonth(page, 'January 2027');
+  const list = page.locator('#cal-named-days');
+  await expect(list).toBeVisible();
+  await expect(list.locator('li').first()).toHaveText('Fri 1 New Year’s Day');
+  await expect(list).toContainText('Second Sunday of Christmas');
+});

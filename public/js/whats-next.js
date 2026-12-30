@@ -1,5 +1,6 @@
-// Homepage "Coming up" cards: fills each card with the next matching event from
-// window.CALENDAR_EVENTS (set by calendar-events.js, loaded first). Each card
+// Homepage "Coming up" cards: fills the services card with the next three services, and
+// the others with the next matching event, from window.CALENDAR_EVENTS (set by
+// calendar-events.js, loaded first). Each card
 // carries data-kind ("service", "group" or "special"); the HTML holds a plain
 // fallback (a heading and a "More information" link), which stays if there is
 // nothing upcoming or scripts are off.
@@ -47,7 +48,7 @@
   }
 
   function sameEvent(a, b) {
-    return a && b && a.date === b.date && a.time === b.time && a.title === b.title;
+    return a.date === b.date && a.time === b.time && a.title === b.title;
   }
 
   // The church is the default venue, so it is only named for events held elsewhere.
@@ -55,21 +56,38 @@
     return ev.location && !/martin of tours/i.test(ev.location) ? ev.location : '';
   }
 
-  // Service first, so that a special service (Harvest, Christmas, ...) is not shown twice:
-  // the special card then moves on to the next special event that is a different one.
-  var shown = {};
-  ['service', 'group', 'special'].forEach(function (kind) {
-    var card = document.querySelector('[data-whats-next] [data-kind="' + kind + '"]');
-    if (!card) return;
-    var ev = upcoming.find(function (e) { return matches(kind, e) && !sameEvent(e, shown.service); });
-    if (!ev) return;
-    shown[kind] = ev;
-    card.querySelector('.wn-title').textContent = ev.title;
-    card.querySelector('.wn-when').textContent = whenText(ev);
-    var where = card.querySelector('.wn-where');
-    if (where) {
-      where.textContent = venue(ev);
-      where.hidden = !where.textContent;
-    }
+  // Three services usually cover the week ahead (Steve McCann, Dec 2026).
+  var SERVICES_SHOWN = 3;
+
+  // `container` holds one event's .wn-title, .wn-when and .wn-where.
+  function fillEvent(container, ev) {
+    container.querySelector('.wn-title').textContent = ev.title;
+    container.querySelector('.wn-when').textContent = whenText(ev);
+    var where = container.querySelector('.wn-where');
+    where.textContent = venue(ev);
+    where.hidden = !where.textContent;
+  }
+
+  function cardFor(kind) {
+    return document.querySelector('[data-whats-next] [data-kind="' + kind + '"]');
+  }
+
+  var nextServices = upcoming.filter(function (e) { return matches('service', e); }).slice(0, SERVICES_SHOWN);
+  var firstItem = cardFor('service').querySelector('.wn-item');
+  var lastItem = firstItem;
+  nextServices.forEach(function (ev, i) {
+    var item = i === 0 ? firstItem : firstItem.cloneNode(true);
+    if (i > 0) lastItem.after(item);
+    fillEvent(item, ev);
+    lastItem = item;
+  });
+
+  // A special service (Harvest, Christmas, ...) already listed as a service is not shown twice:
+  // the special card moves on to the next special event that is a different one.
+  ['group', 'special'].forEach(function (kind) {
+    var ev = upcoming.find(function (e) {
+      return matches(kind, e) && !nextServices.some(function (service) { return sameEvent(e, service); });
+    });
+    if (ev) fillEvent(cardFor(kind), ev);
   });
 })();

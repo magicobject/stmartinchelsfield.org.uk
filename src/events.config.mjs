@@ -12,7 +12,9 @@
 // Calendar. Before 6 Nov 2026 this file held a hand-scraped copy (September to
 // December 2026); it is in git history.
 import { classifyEvent } from './event-kinds.mjs';
+import { eventIdentity } from './private-entries.mjs';
 import { commonWorshipSundayNames, mergeParishExtras } from './church-year.mjs';
+import { addNamedDays, namedDays } from './named-days.mjs';
 
 import { IMPORT_META, IMPORTED_EVENTS, DAY_NAMES as IMPORTED_DAY_NAMES } from './events.imported.mjs';
 
@@ -31,6 +33,13 @@ export function churchYearDayNames({ from, until }, parishNames) {
 }
 
 export const CHURCH_YEAR_DAY_NAMES = churchYearDayNames(IMPORT_META, IMPORTED_DAY_NAMES);
+
+// Everything the calendar page names: the Sundays above, plus bank holidays and weekday church
+// days such as Good Friday (src/named-days.mjs).
+export const CALENDAR_DAY_NAMES = addNamedDays(
+  CHURCH_YEAR_DAY_NAMES,
+  namedDays(IMPORT_META.from, `${IMPORT_META.until.slice(0, 4)}-12-31`),
+);
 
 export const ONE_OFF_EVENTS = [...IMPORTED_EVENTS, ...MANUAL_EVENTS];
 
@@ -86,7 +95,7 @@ export function expandEvents() {
   const recurring = RECURRING_SERIES.flatMap(expandSeries);
   const seen = new Set();
   return [...ONE_OFF_EVENTS, ...recurring].filter((ev) => {
-    const key = `${ev.date}|${ev.time}|${ev.title}`;
+    const key = eventIdentity(ev);
     if (seen.has(key)) return false;
     seen.add(key);
     return true;

@@ -25,9 +25,10 @@ export const NAV_PAGES: SitePage[] = [
   { path: '/services.html', navLabel: 'Services', titleContains: 'Services', heading: /services/i },
   { path: '/calendar.html', navLabel: 'Calendar', titleContains: 'Calendar', heading: /what's on/i },
   { path: '/get-involved.html', navLabel: 'Groups & Activities', titleContains: 'Groups & Activities', heading: /groups & activities/i },
+  { path: '/room-hire.html', navLabel: 'Room Hire', titleContains: 'Room Hire', heading: /^room hire$/i },
+  { path: '/well-hill.html', navLabel: 'Well Hill', titleContains: 'Well Hill Mission Church', heading: /^well hill mission church$/i },
   { path: '/newsletter.html', navLabel: 'Newsletter', titleContains: 'Newsletter', heading: /newsletter/i },
   { path: '/people.html', navLabel: 'Clergy & Contacts', titleContains: 'Clergy & Contacts', heading: /clergy & contacts/i },
-  { path: '/contact.html', navLabel: 'Contact', titleContains: 'Contact', heading: /get in touch/i },
 ];
 
 export const SAFEGUARDING_PAGE: SitePage = {

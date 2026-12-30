@@ -24,6 +24,7 @@ test.describe('History & architecture', () => {
       'Famous connections',
       "Rectors of St Martin's",
       'Our Benefice',
+      'Contact',
     ]);
   });
 
@@ -122,6 +123,16 @@ test.describe('History & architecture', () => {
     expect(await details.evaluate((el: HTMLDetailsElement) => el.open)).toBe(false);
     await details.locator('summary').click();
     await expect(details.locator('ul.rector-list li').first()).toBeVisible();
+  });
+
+  test('Contact, the last section, links to the Archivist without showing the address', async ({ page }) => {
+    const contact = section(page, 'Contact');
+    await expect(contact.locator('p')).toHaveText('To find out more about the history of the church, or ask about a search of the registers for tracing family history, please email the Archivist.');
+    await expect(contact.getByRole('link', { name: 'email the Archivist' })).toHaveAttribute('href', 'mailto:records@stmartinchelsfield.org.uk');
+  });
+
+  test('the Archivist address is not in the page source as plain text', async ({ request }) => {
+    expect(await (await request.get('/about.html')).text()).not.toContain('records@stmartinchelsfield.org.uk');
   });
 
   test('headings never skip a level', async ({ page }) => {
