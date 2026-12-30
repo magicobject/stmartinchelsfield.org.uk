@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { importFeed, shouldPublish, normaliseText } from '../scripts/calendar-import.mjs';
 import { IMPORTED_EVENTS } from '../src/events.imported.mjs';
 import { ALLOWED_TITLES, CANONICAL_TITLES, BLOCKED_TEXT } from '../src/calendar-import.config.mjs';
+import { PRIVATE_TITLE_PLACES } from '../src/private-entries.mjs';
 import { jsonForScript } from '../scripts/json-for-script.mjs';
 
 const feed = (...events) => ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//test//EN', ...events.flat(), 'END:VCALENDAR'].join('\r\n');
@@ -67,8 +68,8 @@ describe('the approved list is the main protection', () => {
 describe('what is in the published calendar data', () => {
   const approved = new Set([...ALLOWED_TITLES, ...CANONICAL_TITLES.map((c) => c.title)]);
 
-  test('every imported title is on the approved list', () => {
-    for (const ev of IMPORTED_EVENTS) assert.ok(approved.has(ev.title), `${ev.date} ${ev.title}`);
+  test('every imported title is on the approved list, or a fixed title at its own place', () => {
+    for (const ev of IMPORTED_EVENTS) assert.ok(approved.has(ev.title) || PRIVATE_TITLE_PLACES.get(ev.title)?.includes(ev.location), `${ev.date} ${ev.title}`);
   });
 
   test('no imported title or place looks like a phone number, email or web address', () => {

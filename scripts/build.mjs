@@ -19,6 +19,7 @@ import { renderSpecialNotices } from './render-special-notices.mjs';
 import { jsonForScript } from './json-for-script.mjs';
 import { SPOTLIGHT } from '../src/spotlight.config.mjs';
 import { renderSpotlight } from './render-spotlight.mjs';
+import { publicEvents } from '../src/private-entries.mjs';
 import { CALENDAR_DAY_NAMES, expandEvents, placeFor, formatTime12h, formatEventDate } from '../src/events.config.mjs';
 import { ensureSectionIds, extractSearchEntries, isSearchablePage, isIndexable, isHelpPage } from './build-search-index.mjs';
 import { splitNewsletterIssues, formatIssueMonth } from './newsletter-issues.mjs';
@@ -179,14 +180,14 @@ function renderSpotlightToken(html) {
 
 function renderEventsToken(html) {
   return html.replace(/\{\{EVENTS_NOSCRIPT\}\}/g, () =>
-    expandEvents().filter((e) => !e.weekly).map((e) => {
+    publicEvents(expandEvents()).filter((e) => !e.weekly).map((e) => {
       const suffix = e.location ? ` — ${escapeHtml(e.location)}` : '';
       return `          <li>${formatEventDate(e.date)}, ${formatTime12h(e.time)} — ${escapeHtml(e.title)}${suffix}</li>`;
     }).join('\n'));
 }
 
 function eventStructuredData(pageUrl) {
-  const events = expandEvents()
+  const events = publicEvents(expandEvents())
     .filter((e) => e.date >= todayStr)
     .map((e) => ({
       '@context': 'https://schema.org',

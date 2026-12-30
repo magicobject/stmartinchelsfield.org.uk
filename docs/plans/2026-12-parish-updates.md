@@ -6,13 +6,13 @@ Steve's list of 14 points, using his numbers. This is the tracker: update it in 
 |---|---|---|
 | 1 | Charity number 1131573 at the bottom of the page | Done (PR 80) |
 | 2 | Menu: add Room Hire and Well Hill | Done (this file's PR) |
-| 2 | Menu: merge Contact into Clergy & Contacts | **Waiting** for Philippa's mock-up |
+| 2 | Menu: merge Contact into Clergy & Contacts | Done, to Philippa's mock-up (30 Dec 2026); `/contact` redirects to it |
 | 3 | "Next services" box shows three services | Done (PR 80) |
 | 4 | Special events page, linked from the "Next special event" box | **Waiting** for Philippa's message about it |
 | 5 | Room Hire page with text, photos, booking form and hirer agreement | Done (this file's PR) |
 | 6 | Well Hill page like the one on A Church Near You | Done (this file's PR) |
 | 7 | 9:30am: 2nd and 4th Sundays together as Morning Worship | Done (PR 80) |
-| 8 | Calendar: show everything on Barry's calendar, including room bookings and funerals | **Needs Greg's decision** (see below) |
+| 8 | Calendar: show everything on Barry's calendar, including room bookings and funerals | Funerals done, with no names (Greg agreed for the parish); room bookings **waiting** for the room calendar (see below) |
 | 9 | Sunday names in the calendar boxes | Done (its own PR, before this one) |
 | 10 | New Year's Day, bank holidays and so on in the boxes | Done (with 9) |
 | 11 | Ladies Group link goes to its own email address | Done: the parish sent addresses for five groups and the Archivist (30 Dec 2026) |
@@ -20,15 +20,10 @@ Steve's list of 14 points, using his numbers. This is the tracker: update it in 
 | 13 | New wording about the toilets | Done (PR 80) |
 | 14 | Bromley link on Safeguarding | Done (PR 80) |
 
-## Point 8 needs a decision
+## Point 8
 
-The importer publishes only approved titles, because entries on the parish's calendars can hold the names of
-people who have died, and of people hiring the room. Greg agreed that rule on 6 Nov 2026, and a security review
-tightened it on 30 Nov 2026. Publishing everything would put those names on a public website.
-
-Suggested middle way: show the time and place of every entry, but give private ones a fixed title, "Funeral" or
-"Room booked", with no name. Visitors can then see when the church or room is in use. This needs a design review by
-`security-architect` before it is built, because imports merge without a person reading them.
+Greg agreed on 30 Dec 2026 to show private entries as "Funeral" or "Room booked", with no names. The rules, and
+what was agreed for the parish, are in `2026-12-private-calendar-entries.md`.
 
 ## Questions for the parish
 

@@ -6,6 +6,8 @@
 //            'group'    a regular activity people can join (Community Cafe, Repair Cafe, ...)
 //            'practice' ringing and choir rehearsals (left out of "next group activity")
 //            'event'    anything else: a one-off outing, quiz, concert, ...
+//            'private'  a funeral or room booking, shown on the calendar but never promoted
+//                       (src/private-entries.mjs); always this kind, and never special
 //   special  true for the occasional extras: every 'event', plus services for a named
 //            occasion (Harvest, All Saints', Christmas, Remembrance, Patronal Festival, ...)
 //
@@ -15,14 +17,17 @@
 // checks every event in the calendar gets a kind, so a new title that matches nothing
 // is noticed (it becomes 'event', and so 'special').
 
+import { isPrivateEntry } from './private-entries.mjs';
+
 const PRACTICE = /ringing practice|choir practice|quarter peal|visiting ringers/i;
 const GROUP = /community caf|repair caf|local history|working party|messy church/i;
 const SERVICE = /holy communion|eucharist|evensong|worship|morning prayer|taiz|christmas service|memorial service|\bservice\b|\bmass\b|mattins|lessons|patronal festival/i;
 const OCCASION = /harvest|all saints|christmas|memorial|patronal|remembrance|festival|easter|carol|candlemas|ash wednesday|christingle|midnight mass/i;
 
-export const EVENT_KINDS = ['service', 'group', 'practice', 'event'];
+export const EVENT_KINDS = ['service', 'group', 'practice', 'event', 'private'];
 
 export function classifyEvent(ev) {
+  if (isPrivateEntry(ev)) return { kind: 'private', special: false };
   const title = ev.title || '';
   let kind = ev.kind;
   if (!kind) {

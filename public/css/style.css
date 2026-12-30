@@ -322,7 +322,7 @@ nav.links a:hover, nav.links a[aria-current="page"] {
   border-radius: 50%;
   background: rgba(192,138,46,0.14);
 }
-.page-header h1 { color: #fff; font-size: clamp(2rem, 4.2vw, 2.9rem); }
+.page-header h1, .page-header h2 { color: #fff; font-size: clamp(2rem, 4.2vw, 2.9rem); }
 .page-header p.lede { max-width: 62ch; font-size: 1.12rem; color: #E3D9C4; }
 .page-header p.lede a { color: #fff; text-decoration: underline; text-decoration-color: var(--gold-bright); }
 .page-header p.lede a:hover { color: var(--gold-bright); }

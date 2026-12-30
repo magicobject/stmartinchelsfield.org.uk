@@ -147,7 +147,7 @@ test.describe('Safeguarding pill in the header', () => {
   });
 });
 
-// With thirteen items in the primary nav (Room Hire and Well Hill added), the full row only fits from 1141px
+// With twelve items in the primary nav (Contact merged into Clergy & Contacts), the full row shows from 1141px
 // up; below that it collapses behind the Menu button instead of wrapping onto a second line.
 test.describe('nav collapse breakpoint', () => {
   test('at 1050px the nav is collapsed behind the Menu button', async ({ page }) => {

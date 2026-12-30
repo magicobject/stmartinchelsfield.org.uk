@@ -115,6 +115,9 @@
       var isToday = cds === todayStr;
       var isSelected = cds === selected;
       var evs = eventsByDate[cds] || [];
+      // The box has room for two: a service or group comes before a private booking.
+      var shown = evs.filter(function (ev) { return ev.kind !== 'private'; })
+        .concat(evs.filter(function (ev) { return ev.kind === 'private'; })).slice(0, 2);
       var dayName = dayNames[cds] || '';
 
       var classes = ['cal-day'];
@@ -123,7 +126,7 @@
       if (isSelected) classes.push('cal-day--selected');
       if (evs.length) classes.push('cal-day--has-events');
 
-      var chipsHtml = evs.slice(0, 2).map(function (ev) {
+      var chipsHtml = shown.map(function (ev) {
         return '<span class="cal-chip">' + formatTime(ev.time) + ' ' + escapeHtml(ev.title) + '</span>';
       }).join(' ');
       if (evs.length > 2) {
@@ -134,7 +137,7 @@
       // WCAG 2.5.3 (Label in Name): the button's accessible name must contain its
       // visible text (day number, the day's name, then the event chips) in the same order, so voice-control
       // users can say what they see. Month and event count follow it.
-      var visibleText = (dayName ? dayName + ' ' : '') + evs.slice(0, 2).map(function (ev) {
+      var visibleText = (dayName ? dayName + ' ' : '') + shown.map(function (ev) {
         return formatTime(ev.time) + ' ' + ev.title;
       }).join(' ') + (evs.length > 2 ? ' +' + (evs.length - 2) + ' more' : '');
       var label = escapeHtml(WEEKDAY_LONG[(cellDate.getDay() + 6) % 7] + ' ' + cellDate.getDate() + (visibleText ? ' ' + visibleText.trim() : '') + ', ' + MONTH_NAMES[cellDate.getMonth()] +

@@ -31,6 +31,8 @@ test("calendar.html's Event structured data matches src/events.config.mjs exactl
   const eventsConfigPath = '../src/events.config.mjs';
   const eventsConfig: any = await import(eventsConfigPath);
   const { expandEvents, placeFor } = eventsConfig;
+  const privateEntriesPath = '../src/private-entries.mjs';
+  const { publicEvents }: any = await import(privateEntriesPath);
   const actual = readCalendarStructuredData();
   expect(actual.length).toBeGreaterThan(0);
 
@@ -39,7 +41,7 @@ test("calendar.html's Event structured data matches src/events.config.mjs exactl
   // applied — read it from the data rather than assuming which real-world
   // date the build ran on.
   const cutoff = actual[0].startDate.slice(0, 10);
-  const expected = expandEvents().filter((e: { date: string }) => e.date >= cutoff);
+  const expected = publicEvents(expandEvents()).filter((e: { date: string }) => e.date >= cutoff);
 
   expect(actual).toHaveLength(expected.length);
   for (let i = 0; i < expected.length; i++) {
@@ -48,6 +50,11 @@ test("calendar.html's Event structured data matches src/events.config.mjs exactl
     expect(actual[i].startDate).toBe(`${expected[i].date}T${expected[i].time}:00`);
     expect(actual[i].location).toEqual(placeFor(expected[i].location));
   }
+});
+
+test('funerals and room bookings are in neither the event data nor the no-JavaScript list', () => {
+  const html = readFileSync(join(__dirname, '..', 'public', 'calendar.html'), 'utf8');
+  expect(html).not.toMatch(/Funeral|Room booked/);
 });
 
 test('the build cutoff is a recent date, not a stale leftover from a much older build', () => {
