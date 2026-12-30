@@ -11,8 +11,9 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_EMAIL_LENGTH = 254;
 const MAX_NAME_LENGTH = 100;
 
-export const SUCCESS_MESSAGE = "You're subscribed! Thank you for signing up.";
-export const PREVIOUSLY_UNSUBSCRIBED_MESSAGE = 'This address was previously unsubscribed, so we can’t re-add it automatically. Email stmartin.chelsfield@btinternet.com and we’ll add you back by hand.';
+// One reply for both "added" and "this address unsubscribed before" (which MailerLite refuses to
+// re-add). A different reply would let anyone test whether a person had once been on the list.
+export const SUCCESS_MESSAGE = 'Thank you for signing up. If our next newsletter doesn’t reach you, please email the Churchwarden (see our Clergy & Contacts page).';
 
 // Returns the trimmed, valid email, or null if the input isn't usable.
 export function validateEmail(email) {
@@ -55,19 +56,17 @@ export async function subscribeToMailerLite(email, name, env, fetchImpl = fetch)
     // A 422 doesn't always mean the email format is bad — MailerLite also
     // uses it when the address was previously unsubscribed and refuses to
     // silently re-add it via the API (a deliberate anti-spam protection on
-    // their side, not something to route around). Tell the visitor the real
-    // reason rather than the misleading "enter a valid email" for that case.
+    // their side, not something to route around). The visitor gets the same
+    // reply as a new subscriber: see SUCCESS_MESSAGE.
     const body = await response.json().catch(() => null);
     const emailErrors = body?.errors?.email;
     if (Array.isArray(emailErrors) && emailErrors.some((message) => /unsubscribed/i.test(message))) {
-      return { ok: false, status: 409, message: PREVIOUSLY_UNSUBSCRIBED_MESSAGE };
+      return { ok: true, status: 200, message: SUCCESS_MESSAGE };
     }
     return { ok: false, status: 422, message: 'Please enter a valid email address.' };
   }
 
-  // Never logs the request itself (so the API key is never at risk of
-  // ending up in Cloudflare's log stream) — only MailerLite's own response,
-  // for diagnosing things like an auth failure vs. a misconfigured group id.
-  console.error('MailerLite subscribe failed', response.status, await response.text());
+  // Logs the status only: MailerLite's own error text could repeat the visitor's address.
+  console.error('MailerLite subscribe failed', response.status);
   return { ok: false, status: 502, message: 'Something went wrong on our end — please try again shortly.' };
 }

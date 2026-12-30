@@ -68,7 +68,7 @@ test('a second consecutive failure adds a fallback contact link', async ({ page 
   await page.getByRole('button', { name: 'Sign up' }).click();
   const message = page.locator('#newsletter-signup-message');
   await expect(message).toContainText('Still not working?');
-  await expect(message.getByRole('link', { name: 'stmartin.chelsfield@btinternet.com' })).toHaveAttribute('href', 'mailto:stmartin.chelsfield@btinternet.com');
+  await expect(message.getByRole('link', { name: 'Email the Churchwarden' })).toHaveAttribute('href', 'mailto:churchwardens@stmartinchelsfield.org.uk');
 });
 
 test('the homepage has its own working copy of the same signup form', async ({ page }) => {
