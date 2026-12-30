@@ -21,7 +21,6 @@ export const NAV = [
   { href: 'well-hill.html', label: 'Well Hill' },
   { href: 'newsletter.html', label: 'Newsletter' },
   { href: 'visit-us.html', label: 'Visit Us' },
-  { href: 'contact.html', label: 'Contact' },
   { href: 'churchyard.html', label: 'Churchyard' },
   { href: 'about.html', label: 'History' },
   { href: 'gallery.html', label: 'Gallery' },
@@ -114,7 +113,7 @@ export const PAGES = [
   {
     slug: 'people',
     title: 'Clergy &amp; Contacts — St Martin of Tours, Chelsfield',
-    description: 'Meet the clergy and officers of St Martin of Tours, Chelsfield.',
+    description: 'The clergy, Benefice office and parish officers of St Martin of Tours, Chelsfield, and how to get in touch.',
     active: 'people.html',
     header: true,
   },
@@ -168,13 +167,6 @@ export const PAGES = [
     active: null,
     header: true,
     safeguardStrip: false,
-  },
-  {
-    slug: 'contact',
-    title: 'Contact — St Martin of Tours, Chelsfield',
-    description: 'Get in touch with St Martin of Tours, Chelsfield.',
-    active: 'contact.html',
-    header: true,
   },
   {
     slug: 'updates',

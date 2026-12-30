@@ -28,7 +28,7 @@ test('the 404 page is not indexed by search engines', async ({ page }) => {
 test('the 404 page offers helpful links into the real site', async ({ page }) => {
   await page.goto('/this-page-does-not-exist.html');
 
-  for (const href of ['/services.html', '/visit-us.html', '/calendar.html', '/contact.html']) {
+  for (const href of ['/services.html', '/visit-us.html', '/calendar.html', '/people.html']) {
     await expect(page.locator(`.notfound-links a[href="${href}"]`)).toBeVisible();
   }
 });

@@ -8,14 +8,14 @@
 // listings (A Church Near You, the London Borough of Bromley's community
 // directory). The parish (Steve McCann, Oct 2026) has since confirmed that
 // 01689 825749 is the Chelsfield Rectory number and that the Benefice office
-// is 01689 852905 (see contact.html). The email address below is the general
+// is 01689 852905 (see people.html). The email address below is the general
 // parish address and has not been separately confirmed.
 export const SITE = {
   orgName: 'St Martin of Tours, Chelsfield',
 
   // The Chelsfield Rectory number (confirmed by the parish, Oct 2026). The
   // Benefice office number, 01689 852905, is a separate fact kept on
-  // contact.html and in src/people.config.mjs.
+  // people.html and well-hill.html.
   email: 'stmartin.chelsfield@btinternet.com',
   phoneDisplay: '01689 825749',
   phoneTel: '+441689825749',

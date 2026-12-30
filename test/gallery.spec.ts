@@ -6,7 +6,7 @@ import { test, expect } from './support/fixtures';
 // can be added later by editing one config file (src/gallery.config.mjs).
 test.describe('Gallery', () => {
   test('there is a Gallery item in the primary menu on every page, and it opens the Gallery page', async ({ page }) => {
-    for (const path of ['/index.html', '/about.html', '/contact.html', '/safeguarding.html']) {
+    for (const path of ['/index.html', '/about.html', '/people.html', '/safeguarding.html']) {
       await page.goto(path);
       await expect(page.locator('nav#primary-nav a[href="gallery.html"]')).toHaveText('Gallery');
     }
@@ -45,7 +45,7 @@ test.describe('Gallery', () => {
 
   test('invites people with photos to get in touch with a clear button, without inventing a process', async ({ page }) => {
     await page.goto('/gallery.html');
-    const button = page.locator('main a.btn-outline[href="contact.html"]');
+    const button = page.locator('main a.btn-outline[href="people.html"]');
     await expect(button).toHaveCount(1);
     await expect(button).toHaveText(/Share a photograph/);
     expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -58,11 +58,11 @@ test.describe('Gallery', () => {
     expect(index).toContain('gallery.html');
   });
 
-  test('with thirteen items the menu still sits in one row at 1150px and fits inside the page', async ({ page }) => {
+  test('with twelve items the menu still sits in one row at 1150px and fits inside the page', async ({ page }) => {
     await page.setViewportSize({ width: 1150, height: 800 });
     await page.goto('/index.html');
     const links = page.locator('nav#primary-nav a');
-    expect(await links.count()).toBe(13);
+    expect(await links.count()).toBe(12);
     const tops = new Set<number>();
     for (let i = 0; i < (await links.count()); i++) {
       const box = (await links.nth(i).boundingBox())!;
