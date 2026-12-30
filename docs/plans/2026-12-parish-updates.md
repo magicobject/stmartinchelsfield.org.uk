@@ -12,7 +12,7 @@ Steve's list of 14 points, using his numbers. This is the tracker: update it in 
 | 5 | Room Hire page with text, photos, booking form and hirer agreement | Done (this file's PR) |
 | 6 | Well Hill page like the one on A Church Near You | Done (this file's PR) |
 | 7 | 9:30am: 2nd and 4th Sundays together as Morning Worship | Done (PR 80) |
-| 8 | Calendar: show everything on Barry's calendar, including room bookings and funerals | Built, with no names; **waiting** for the parish's agreement and the room calendar (see below) |
+| 8 | Calendar: show everything on Barry's calendar, including room bookings and funerals | Funerals done, with no names (Greg agreed for the parish); room bookings **waiting** for the room calendar (see below) |
 | 9 | Sunday names in the calendar boxes | Done (its own PR, before this one) |
 | 10 | New Year's Day, bank holidays and so on in the boxes | Done (with 9) |
 | 11 | Ladies Group link goes to its own email address | **Waiting** for the address from Steve |
@@ -22,8 +22,8 @@ Steve's list of 14 points, using his numbers. This is the tracker: update it in 
 
 ## Point 8
 
-Greg agreed on 30 Dec 2026 to show private entries as "Funeral" or "Room booked", with no names. The rules, and what
-the parish needs to agree to first, are in `2026-12-private-calendar-entries.md`.
+Greg agreed on 30 Dec 2026 to show private entries as "Funeral" or "Room booked", with no names. The rules, and
+what was agreed for the parish, are in `2026-12-private-calendar-entries.md`.
 
 ## Questions for the parish
 

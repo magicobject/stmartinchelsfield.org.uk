@@ -57,7 +57,9 @@ funerals, should agree in writing first, knowing that:
 - to keep one off the site, title it "Private funeral" or leave it off the calendar;
 - room bookings show when the room is in use, and so when it probably is not.
 
-Agreement: *not yet given.*
+Agreement: given by Greg Wright on 30 Dec 2026, acting for Steve McCann (Churchwarden) after reading the points above.
+Steve and whoever takes the funerals have not confirmed it themselves; it can be changed later if they want something
+different.
 
 ## Before adding the room calendar (M8)
 
