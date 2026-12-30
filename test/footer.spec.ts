@@ -65,3 +65,11 @@ for (const path of ALL_PATHS) {
     ]);
   });
 }
+
+// Steve McCann's request (29 Dec 2026): the charity number at the bottom of the page.
+for (const path of ALL_PATHS) {
+  test(`${path} footer shows the registered charity number`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page.locator('footer.site .fine')).toContainText('Registered charity number 1131573');
+  });
+}

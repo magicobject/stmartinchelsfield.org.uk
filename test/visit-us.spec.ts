@@ -34,7 +34,7 @@ test.describe('Visit us: getting here, opening hours, facilities', () => {
 
   test('facilities and access use the parish\'s own sentence, with no "not confirmed" caveat', async ({ page }) => {
     const main = page.locator('main');
-    await expect(main).toContainText('Toilets are on site. Step-free access, large car park and hearing loop during services');
+    await expect(main).toContainText('Toilets are available in church during services and events (there is also a basic toilet in the churchyard). Step-free access, large car park and hearing loop during services');
     await expect(main).not.toContainText('gardens are on site');
     await expect(main).not.toContainText("haven't been confirmed");
   });

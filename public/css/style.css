@@ -574,6 +574,7 @@ footer.site .fine a:hover { color: #fff; }
 .spotlight p:last-child { margin-bottom: 0; }
 .spotlight a { color: var(--rose-dark); font-weight: 700; text-decoration: underline; }
 .whats-next .card .wn-when { color: var(--ink-soft); font-weight: 600; margin-bottom: 2px; }
+.whats-next .card .wn-item + .wn-item { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
 .whats-next .card .wn-where { color: var(--ink-soft); margin-bottom: 0; }
 /* The links are the cards' actions: at least 44px tall (WCAG 2.5.5), as on the safeguarding cards. */
 .whats-next .card .wn-link a { display: inline-flex; align-items: center; min-height: 44px; }
