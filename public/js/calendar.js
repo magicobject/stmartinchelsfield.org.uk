@@ -55,11 +55,25 @@
       WEEKDAY_SHORT.map(function (w) { return '<div class="cal-weekday">' + w + '</div>'; }).join('') +
     '</div>' +
     '<div class="cal-grid" id="cal-grid"></div>' +
+    '<div class="cal-named-days" id="cal-named-days"></div>' +
     '<div class="cal-agenda" id="cal-agenda" aria-live="polite"></div>';
 
   var monthLabel = document.getElementById('cal-month-label');
   var grid = document.getElementById('cal-grid');
   var agenda = document.getElementById('cal-agenda');
+  var namedDaysList = document.getElementById('cal-named-days');
+
+  // On a phone the day boxes are too narrow for a name like "Second Sunday of Christmas", so the
+  // month's named days are listed under the grid instead (the stylesheet shows one or the other).
+  function renderNamedDays() {
+    var monthPrefix = dateStr(viewYear, viewMonth, 1).slice(0, 8);
+    var dates = Object.keys(dayNames).filter(function (d) { return d.indexOf(monthPrefix) === 0; }).sort();
+    namedDaysList.innerHTML = !dates.length ? '' :
+      '<h3>Sundays and special days this month</h3><ul>' + dates.map(function (d) {
+        var day = new Date(viewYear, viewMonth, Number(d.slice(8)));
+        return '<li><strong>' + WEEKDAY_SHORT[(day.getDay() + 6) % 7] + ' ' + day.getDate() + '</strong> ' + escapeHtml(dayNames[d]) + '</li>';
+      }).join('') + '</ul>';
+  }
 
   function renderAgenda() {
     if (!selected) {
@@ -101,6 +115,7 @@
       var isToday = cds === todayStr;
       var isSelected = cds === selected;
       var evs = eventsByDate[cds] || [];
+      var dayName = dayNames[cds] || '';
 
       var classes = ['cal-day'];
       if (outside) classes.push('cal-day--outside');
@@ -117,22 +132,24 @@
       var dot = evs.length ? '<span class="cal-day-dot" aria-hidden="true"></span>' : '';
 
       // WCAG 2.5.3 (Label in Name): the button's accessible name must contain its
-      // visible text (day number, then the event chips) in the same order, so voice-control
+      // visible text (day number, the day's name, then the event chips) in the same order, so voice-control
       // users can say what they see. Month and event count follow it.
-      var visibleText = evs.slice(0, 2).map(function (ev) {
+      var visibleText = (dayName ? dayName + ' ' : '') + evs.slice(0, 2).map(function (ev) {
         return formatTime(ev.time) + ' ' + ev.title;
       }).join(' ') + (evs.length > 2 ? ' +' + (evs.length - 2) + ' more' : '');
-      var label = escapeHtml(WEEKDAY_LONG[(cellDate.getDay() + 6) % 7] + ' ' + cellDate.getDate() + (visibleText ? ' ' + visibleText : '') + ', ' + MONTH_NAMES[cellDate.getMonth()] +
+      var label = escapeHtml(WEEKDAY_LONG[(cellDate.getDay() + 6) % 7] + ' ' + cellDate.getDate() + (visibleText ? ' ' + visibleText.trim() : '') + ', ' + MONTH_NAMES[cellDate.getMonth()] +
         (isToday ? ' (today)' : '') +
         (evs.length ? ', ' + evs.length + ' event' + (evs.length > 1 ? 's' : '') : ''));
 
       cellsHtml +=
         '<button type="button" class="' + classes.join(' ') + '" data-date="' + cds + '" aria-label="' + label + '">' +
           '<span class="cal-day-num">' + cellDate.getDate() + dot + '</span> ' +
+          (dayName ? '<span class="cal-day-name">' + escapeHtml(dayName) + '</span> ' : '') +
           '<span class="cal-day-chips">' + chipsHtml + '</span>' +
         '</button>';
     }
     grid.innerHTML = cellsHtml;
+    renderNamedDays();
   }
 
   grid.addEventListener('click', function (e) {

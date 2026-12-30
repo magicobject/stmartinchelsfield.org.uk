@@ -13,8 +13,9 @@
 // December 2026); it is in git history.
 import { classifyEvent } from './event-kinds.mjs';
 import { commonWorshipSundayNames, mergeParishExtras } from './church-year.mjs';
+import { addNamedDays, namedDays } from './named-days.mjs';
 
-import { IMPORTED_EVENTS, DAY_NAMES as IMPORTED_DAY_NAMES } from './events.imported.mjs';
+import { IMPORT_META, IMPORTED_EVENTS, DAY_NAMES as IMPORTED_DAY_NAMES } from './events.imported.mjs';
 
 // Dated entries that are not on the Google Calendar (rare). Same shape as the imported ones:
 // { date: 'YYYY-MM-DD', time: 'HH:MM', title, location }. Optional `kind` / `special` set the
@@ -28,6 +29,13 @@ export const MANUAL_EVENTS = [];
 export const CHURCH_YEAR_DAY_NAMES = mergeParishExtras(
   commonWorshipSundayNames('2026-09-01', '2027-12-31'),
   IMPORTED_DAY_NAMES,
+);
+
+// Everything the calendar page names: the Sundays above, plus bank holidays and weekday church
+// days such as Good Friday (src/named-days.mjs).
+export const CALENDAR_DAY_NAMES = addNamedDays(
+  CHURCH_YEAR_DAY_NAMES,
+  namedDays(IMPORT_META.from, `${IMPORT_META.until.slice(0, 4)}-12-31`),
 );
 
 export const ONE_OFF_EVENTS = [...IMPORTED_EVENTS, ...MANUAL_EVENTS];
