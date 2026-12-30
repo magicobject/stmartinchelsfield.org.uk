@@ -15,7 +15,7 @@ Steve's list of 14 points, using his numbers. This is the tracker: update it in 
 | 8 | Calendar: show everything on Barry's calendar, including room bookings and funerals | Funerals done, with no names (Greg agreed for the parish); room bookings **waiting** for the room calendar (see below) |
 | 9 | Sunday names in the calendar boxes | Done (its own PR, before this one) |
 | 10 | New Year's Day, bank holidays and so on in the boxes | Done (with 9) |
-| 11 | Ladies Group link goes to its own email address | **Waiting** for the address from Steve |
+| 11 | Ladies Group link goes to its own email address | Done: the parish sent addresses for five groups and the Archivist (30 Dec 2026) |
 | 12 | Newsletter sign-up not working | Done (PR 79). Cloudflare was refusing every sign-up. Failures now point to the Churchwarden |
 | 13 | New wording about the toilets | Done (PR 80) |
 | 14 | Bromley link on Safeguarding | Done (PR 80) |
