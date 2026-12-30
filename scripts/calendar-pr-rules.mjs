@@ -4,6 +4,7 @@
 // scripts/check-calendar-pr.mjs, and the tests are test-unit/calendar-pr-rules.test.mjs.
 import { renderImportedModule } from './render-imported-events.mjs';
 import { nextBuildNumber } from './calendar-changelog.mjs';
+import { PRIVATE_TITLE_PLACES, ROOM_BOOKED_TITLE, eventIdentity, firstPrivateEntryDate, isPrivateEntry, publicEvents } from '../src/private-entries.mjs';
 import { SOURCE_RULES, ALLOWED_TITLES, CANONICAL_TITLES, TITLE_PREFIXES, DENY_TITLE, BLOCKED_TEXT, IMPORT_RANGE } from '../src/calendar-import.config.mjs';
 
 export const DATA_FILE = 'src/events.imported.mjs';
@@ -59,17 +60,35 @@ export function parseImportedModule(text) {
 const isRealDate = (date) => DATE.test(date) && !Number.isNaN(Date.parse(`${date}T00:00:00Z`)) && new Date(`${date}T00:00:00Z`).toISOString().startsWith(date);
 const isRealTime = (time) => /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time);
 
-export function dataProblems({ meta, events, dayNames }) {
+// A private entry must be exactly a fixed title at one of its places, never linked to others by
+// the weekly flag, and not left over from before the month of the import.
+function privateEntryProblems(event, meta) {
   const problems = [];
-  if (meta.from !== IMPORT_RANGE.from || meta.until !== IMPORT_RANGE.until || !isRealDate(meta.importedAt)) problems.push('the import details do not match the configured range');
+  if (!PRIVATE_TITLE_PLACES.get(event.title).includes(event.location)) problems.push('a private entry at a place it is not shown for');
+  if (event.weekly) problems.push('a private entry marked as weekly');
+  if (event.date < firstPrivateEntryDate(meta.importedAt)) problems.push('a private entry from a past month');
+  return problems;
+}
+
+function publicEventProblems(event) {
+  const problems = [];
+  if (!APPROVED_TITLES.has(event.title) || DENY_TITLE.test(event.title) || BLOCKED_TEXT.test(event.title)) problems.push('a title that is not on the approved list');
+  if (!KNOWN_LOCATIONS.has(event.location)) problems.push('an unknown place');
+  return problems;
+}
+
+// The problems never quote a title, so they are safe to print.
+export function dataProblems({ meta, events, dayNames }, range = IMPORT_RANGE) {
+  const problems = [];
+  if (meta.from !== range.from || meta.until !== range.until || !isRealDate(meta.importedAt)) problems.push('the import details do not match the configured range');
   // The importer never writes an event twice, and copies would hide a mass removal from dropProblem.
-  if (new Set(events.map((e) => JSON.stringify([e.date, e.time, e.title]))).size !== events.length) problems.push('the same event appears twice');
+  if (new Set(events.map(eventIdentity)).size !== events.length) problems.push('the same event appears twice');
   for (const event of events) {
     const where = DATE.test(event.date) ? event.date : 'an event';
     if (!isRealDate(event.date) || !isRealTime(event.time)) problems.push(`${where}: not a real date and time`);
     if (event.date < meta.from || event.date > meta.until) problems.push(`${where}: outside the import range`);
-    if (!APPROVED_TITLES.has(event.title) || DENY_TITLE.test(event.title) || BLOCKED_TEXT.test(event.title)) problems.push(`${where}: a title that is not on the approved list`);
-    if (!KNOWN_LOCATIONS.has(event.location)) problems.push(`${where}: an unknown place`);
+    const found = isPrivateEntry(event) ? privateEntryProblems(event, meta) : publicEventProblems(event);
+    problems.push(...found.map((problem) => `${where}: ${problem}`));
   }
   for (const [date, name] of Object.entries(dayNames)) {
     if (!isRealDate(date) || !DAY_NAME.test(name)) problems.push('a Sunday name that no naming rule produces');
@@ -77,8 +96,18 @@ export function dataProblems({ meta, events, dayNames }) {
   return problems;
 }
 
+// The data file's text, or an error (quoting no title) if the gate would refuse what is in it.
+export function checkedImportedModule(meta, events, dayNames) {
+  const text = renderImportedModule(meta, events, dayNames);
+  const problems = dataProblems(parseImportedModule(text), { from: meta.from, until: meta.until });
+  if (problems.length) throw new Error(`Nothing was written, because the import would not pass the merge gate: ${[...new Set(problems)].slice(0, 5).join('; ')}`);
+  return text;
+}
+
+// Public events only: new bookings must not hide lost services, and taking a private entry
+// down must never be what holds an import.
 export function dropProblem(previousEvents, nextEvents, today) {
-  const upcoming = (events) => events.filter((event) => event.date >= today).length;
+  const upcoming = (events) => publicEvents(events).filter((event) => event.date >= today).length;
   const before = upcoming(previousEvents);
   const after = upcoming(nextEvents);
   if (before > 0 && after < before * (1 - LARGEST_UPCOMING_DROP)) {
@@ -89,6 +118,18 @@ export function dropProblem(previousEvents, nextEvents, today) {
 
 export function growthProblem(added, removed) {
   return added - removed > MOST_EVENTS_ADDED ? `${added - removed} more events than before` : null;
+}
+
+// The import's own date decides which private entries are too old to show, so it must be the day the
+// import was committed (or a day either side: one can run across midnight).
+export function importDateProblem(importedAt, committedDate) {
+  return Math.abs(Date.parse(importedAt) - Date.parse(committedDate)) <= 86_400_000 ? null : 'the import date is not the day it was committed';
+}
+
+// The first import that shows room bookings is held, so a person checks it is the right calendar.
+export function firstBookingsProblem(previousEvents, nextEvents) {
+  const hasBookings = (events) => events.some((event) => event.title === ROOM_BOOKED_TITLE);
+  return !hasBookings(previousEvents) && hasBookings(nextEvents) ? 'it is the first to show room bookings, so a person should check them' : null;
 }
 
 // The file must be exactly the next build number for the day the import was committed.
