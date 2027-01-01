@@ -78,6 +78,25 @@ describe('room bookings', () => {
     assert.deepEqual(events, [booking, { ...booking, date: '2027-01-27' }]);
   });
 
+  // A calendar shared as free/busy only sends each date of a repeating booking by itself, marked as a
+  // change to an entry that is not in the feed. Google really sent 249 of 268 bookings this way.
+  const loneOccurrence = (start) => ({ start: `DTSTART:${start}`, extra: [`RECURRENCE-ID:${start}`] });
+
+  test('repeat bookings sent one date at a time, without the entry they repeat, all show', () => {
+    const entries = ['20270120T110000Z', '20270127T110000Z'].flatMap((start) => entry('Busy', loneOccurrence(start)).map((line) => (line.startsWith('UID:') ? 'UID:same-booking' : line)));
+    const { events } = importFeed('Crosby Room', ['BEGIN:VCALENDAR', 'VERSION:2.0', ...entries, 'END:VCALENDAR'].join('\r\n'), { ...RANGE, privateFrom: firstPrivateEntryDate(IMPORTED_AT) });
+    assert.deepEqual(events, [booking, { ...booking, date: '2027-01-27' }]);
+  });
+
+  test('a date sent by itself follows the same privacy rules as any other entry', () => {
+    const lone = loneOccurrence('20270120T110000Z');
+    assert.deepEqual(importEntry('Church', 'Funeral', lone).events, [], 'a repeating funeral never shows');
+    assert.deepEqual(importEntry('Church', 'Jo Smith', lone).events, []);
+    assert.deepEqual(importEntry('Crosby Room', 'CANCELLED - Jo Smith', lone).events, []);
+    assert.deepEqual(importEntry('Crosby Room', 'Busy', { ...lone, extra: [...lone.extra, 'STATUS:CANCELLED'] }).events, []);
+    assert.deepEqual(importEntry('Crosby Room', 'Busy', loneOccurrence('20261231T110000Z')).events, []);
+  });
+
   test('a booking for a public event on another calendar is not shown twice', () => {
     const publicEvent = { ...booking, title: 'Mattins' };
     assert.deepEqual(mergeCalendars([[publicEvent], [booking, { ...booking, time: '15:00' }]]), [publicEvent, { ...booking, time: '15:00' }]);

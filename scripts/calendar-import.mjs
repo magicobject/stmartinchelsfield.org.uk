@@ -237,6 +237,16 @@ export function importFeed(sourceName, icsText, { from, until, privateFrom }) {
     }
   }
 
+  // A calendar shared as free/busy only sends each date of a repeating entry by itself, as a change to
+  // an entry that is not in the feed, so there is nothing to repeat: each one is simply its own date.
+  const loneOccurrences = [...changes].flatMap(([uid, occurrences]) => (masters.has(uid) ? [] : occurrences));
+  for (const vevent of loneOccurrences) {
+    const occurrence = new ICAL.Event(vevent);
+    const parts = toParts(occurrence.startDate);
+    if (parts) add(parts, occurrence, { weekly: false, repeats: true });
+    else addDayName(occurrence.startDate, occurrence);
+  }
+
   events.sort((a, b) => (a.date === b.date ? a.time.localeCompare(b.time) : a.date.localeCompare(b.date)));
   return { events, left, unlisted: [...unlisted].sort(), dayNames, unnamedSundays: [...unnamedSundays].sort() };
 }

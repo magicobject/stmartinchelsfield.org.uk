@@ -24,7 +24,8 @@ Church calendar title nobody has approved, and a funeral titled with a name, ano
    "Funeral and private cremation" does show: there the funeral itself is not the private part.
 3. **Room booked never says what for**, so a wake, a child's party and a counselling session all look the same. A regular
    booking is shown as separate entries, not marked as weekly.
-4. Cancelled and all-day entries are left out. For the room, "cancelled" or "postponed" anywhere in the title counts.
+4. Cancelled and all-day entries are left out. For the room, "cancelled" or "postponed" anywhere in the title counts,
+   but only if the title is visible: while that calendar is free/busy only, a cancelled booking must be deleted.
 5. A "Room booked" at the same time as a public event in that room is dropped. Several bookings starting together show once.
 6. **Nothing from before the month of the import** (M4), so the site keeps no long record.
 7. **The import's output only counts held-back titles** (M1). `--show-held-back` lists them, for a person at their own computer.
@@ -63,7 +64,11 @@ different.
 
 ## Before adding the room calendar (M8)
 
-No import so far has had the Crosby Room calendar's ID, so no bookings show yet. The importer can only read a calendar that
+**Done on 31 Dec 2026.** The parish changed the calendar to free/busy only on 30 Dec; the feed was checked the next day (268
+entries, every title "Busy", no notes or places) and the first bookings were imported. Google sends a free/busy calendar's
+repeating bookings one date at a time, without the entry they repeat, so `importFeed` treats each as its own date.
+
+The importer can only read a calendar that
 Google shares publicly. **Do not ask the parish to make it public with its details**: that would show hirers' names and notes
 to anyone with the ID. Share it as "See only free/busy (hide details)", and check with a dummy entry that it arrives as
 "Busy". Approved public titles on that calendar would then show as "Room booked" too. If it is already public with details,
