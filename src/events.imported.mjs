@@ -6,7 +6,7 @@
 // To add something that is not on the Google Calendar, use MANUAL_EVENTS in
 // src/events.config.mjs. To change what the calendar says, change the Google Calendar and
 // run the import again.
-export const IMPORT_META = { importedAt: '2027-01-01', from: '2026-09-01', until: '2027-07-31' };
+export const IMPORT_META = { importedAt: '2027-01-02', from: '2026-09-01', until: '2027-07-31' };
 
 export const IMPORTED_EVENTS = [
   { date: "2026-09-02", time: "09:30", title: "Holy Communion (BCP)", location: "St Martin of Tours", weekly: true },
@@ -28,8 +28,8 @@ export const IMPORTED_EVENTS = [
   { date: "2026-09-16", time: "10:30", title: "Visiting Ringers", location: "St Martin of Tours" },
   { date: "2026-09-16", time: "14:30", title: "Chelsfield Community Cafe", location: "Chelsfield Village Hall" },
   { date: "2026-09-18", time: "20:00", title: "Choir Practice", location: "St Martin of Tours", weekly: true },
-  { date: "2026-09-19", time: "10:00", title: "Autumn Walk from St Martin's Church", location: "St Martin of Tours" },
   { date: "2026-09-19", time: "10:00", title: "Repair Cafe", location: "St Mary's" },
+  { date: "2026-09-19", time: "10:00", title: "Autumn Walk from St Martin's Church", location: "St Martin of Tours" },
   { date: "2026-09-20", time: "09:30", title: "Holy Communion", location: "St Martin of Tours" },
   { date: "2026-09-20", time: "17:00", title: "Bells Quarter Peal", location: "St Martin of Tours" },
   { date: "2026-09-20", time: "18:30", title: "Choral Evensong", location: "St Martin of Tours" },
@@ -449,6 +449,7 @@ export const DAY_NAMES = {
   "2026-12-20": "4th Sunday of Advent",
   "2026-12-27": "1st Sunday of Christmas",
   "2027-01-03": "2nd Sunday of Christmas",
+  "2027-01-06": "Epiphany",
   "2027-02-10": "Ash Wednesday",
   "2027-02-14": "1st Sunday of Lent",
   "2027-02-21": "2nd Sunday of Lent",
